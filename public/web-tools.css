@@ -44,67 +44,14 @@
   overflow-wrap: anywhere;
 }
 
-.web-search {
-  display: flex;
-  gap: 8px;
-}
-
-.web-search input {
-  min-width: 0;
-  flex: 1;
-  background: var(--card);
-  border-radius: 9px;
-}
-
-.web-quick-links, .web-actions {
-  display: flex;
-  justify-content: center;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 14px;
-}
-
-.web-quick-links a {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 8px 10px;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  color: var(--text);
-  background: var(--card);
-  font-size: 12px;
-}
-
-.web-quick-links a:hover {
-  border-color: var(--accent);
-}
-
-.web-quick-links .icon, .web-actions .icon {
-  width: 15px;
-  height: 15px;
-}
-
-.web-destination {
+.web-card p {
   font-size: 14px;
   color: var(--muted);
-  max-height: 6em;
-  overflow: auto;
-  overflow-wrap: anywhere;
 }
 
 .web-panel .browser-status {
   flex-wrap: wrap;
-  justify-content: flex-start;
   padding: 8px 10px;
-}
-
-.web-panel .web-open-tab {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  margin-left: auto;
-  white-space: nowrap;
 }
 
 .launcher-run-card {
@@ -146,19 +93,26 @@
 }
 
 @media (max-width: 600px) {
-  .web-panel .browser-toolbar .input, .web-search input {
-    font-size: 16px;
+  .web-panel .browser-toolbar {
+    display: grid;
+    grid-template-columns: repeat(4, 38px) minmax(0, 1fr) 40px;
+    padding: 6px 8px;
   }
 
   .web-panel .browser-toolbar .input {
-    flex-basis: 112px;
+    grid-column: 1 / -2;
+    font-size: 16px;
+  }
+
+  .web-panel .browser-toolbar .button {
+    grid-column: -2;
   }
 
   .web-panel .browser-status {
     font-size: 11px;
   }
 
-  .web-open-tab, .web-quick-links a, .program-toolbar .button {
+  .web-panel .browser-status button, .program-toolbar .button {
     min-height: 34px;
   }
 }

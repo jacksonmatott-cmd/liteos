@@ -1,4 +1,4 @@
-# LiteOS 0.11.0 — Run files and browse the web
+# LiteOS 0.11.1 — Browse inside LiteOS
 
 **A little lighter. A lot more you.**
 
@@ -8,7 +8,7 @@ LiteOS is a Windows-inspired browser desktop for computers, tablets, and phones.
 
 - Centered or left-aligned taskbar, customizable Start pins, app/file/settings search, Task View (F9), half/quarter snap layouts, drag-to-edge snapping, Show desktop with restore, a calendar with quick notes, and notification center with Do not disturb.
 - Task Manager shows actual LiteOS windows and stored file sizes. Close actions keep document save prompts. Backgrounds, light/dark themes, reduced motion, transparency, and touch layouts remain customizable.
-- **Google and Lite Browser:** Enter a search to open real Google results, or enter an HTTP or HTTPS address to open that site in a browser tab. **Open in tab** is also available if your browser blocks the automatic tab. **Preview in LiteOS** embeds HTTPS sites that allow it in the normal desktop workspace.
+- **Google and Lite Browser:** Google opens in a LiteOS window. Search or enter an HTTPS address in the toolbar to load the destination in the same window. Back, Forward, Google home, and Reload are available above the page. Websites control whether they can be embedded. Google can request browser verification.
 - Lite Write, Sheets with formulas and CSV import/export, Notes, Files, Paint, Photos, Calculator, Mines, and Tic-tac-toe run inside LiteOS.
 - **Run files:** In File Explorer, choose **Upload files**, select your file, then choose **Run**. Single-file HTML apps with inline CSS and JavaScript open in a window. Standalone `.js` and `.mjs` files run offline in a separate worker and display console messages and errors. JavaScript runs have a 10-second limit and support Stop and Restart. Use top-level `await` in an `.mjs` file for asynchronous work. `.lite` files ask for confirmation before running in the LiteScript terminal. Runnable files have a 1 MB limit.
 - Lite Apps includes runnable JavaScript and HTML demos. Heroes III has a dedicated browser engine described below. Windows EXE/MSI files and Steam games can be stored and downloaded. General native execution requires a compatible remote Windows host.

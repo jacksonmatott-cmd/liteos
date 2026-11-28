@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {addBrowserEntry, browserState, canPreview, webDestination} from '../public/web-browser.js';
+import {addBrowserEntry, browserState, embedIssue, webDestination} from '../public/web-browser.js';
 import {isWorkerProgram, programKind} from '../public/programs.js';
 
 test('bare domains, local hosts, ports, paths, and explicit HTTP navigate to sites', () => {
@@ -19,27 +19,30 @@ test('bare domains, local hosts, ports, paths, and explicit HTTP navigate to sit
   }
 });
 
-test('Google searches preserve operators, punctuation and Unicode', () => {
+test('Google home and searches use the in-window address and preserve the query', () => {
   for (const query of ['site:example.org fox + café & tea', 'filetype:pdf', 'hello world']) {
     const result = webDestination(query);
     const url = new URL(result.url);
     assert.equal(result.type, 'search');
     assert.equal(url.origin + url.pathname, 'https://www.google.com/search');
+    assert.equal(url.searchParams.get('igu'), '1');
     assert.equal(url.searchParams.get('q'), query);
   }
   assert.equal(webDestination('   ').type, 'home');
+  assert.equal(webDestination('google.com').url, webDestination('').url);
+  assert.equal(webDestination('https://google.com/search?q=fox&igu=0').url, 'https://www.google.com/search?q=fox&igu=1');
 });
 
-test('navigation rejects non-web schemes and credentials, and preview honors workspace boundaries', () => {
+test('navigation rejects non-web schemes and credentials, and iframes honor workspace boundaries', () => {
   for (const value of ['javascript:alert(1)', 'data:text/html,test', 'file:///a', 'view-source:https://example.org', 'https://user:password@example.org']) {
     assert.throws(() => webDestination(value));
   }
   const origin = 'https://liteos.test';
-  assert.equal(canPreview(webDestination('https://example.org'), origin), true);
-  assert.equal(canPreview(webDestination('https://example.org'), origin, true), false);
-  assert.equal(canPreview(webDestination('http://example.org'), origin), false);
-  assert.equal(canPreview(webDestination(origin + '/index.html'), origin), false);
-  assert.equal(canPreview(webDestination('engine test'), origin), false);
+  assert.equal(embedIssue(webDestination('https://example.org'), origin), '');
+  assert.match(embedIssue(webDestination('https://example.org'), origin, true), /regular LiteOS desktop/);
+  assert.match(embedIssue(webDestination('http://example.org'), origin), /HTTPS/);
+  assert.match(embedIssue(webDestination(origin + '/index.html'), origin), /Start/);
+  assert.equal(embedIssue(webDestination('engine test'), origin), '');
 });
 
 test('browser history avoids duplicate destinations and replaces forward entries after navigation', () => {
@@ -47,13 +50,13 @@ test('browser history avoids duplicate destinations and replaces forward entries
   const history = browserState(data);
   const first = webDestination('example.org');
   addBrowserEntry(history, first);
-  addBrowserEntry(history, {...first, preview: true});
+  addBrowserEntry(history, webDestination('https://example.org'));
   assert.equal(history.entries.length, 2);
-  assert.equal(history.entries[history.index].preview, true);
+  assert.equal(history.entries[history.index].input, 'https://example.org');
   history.index--;
   const next = webDestination('mozilla.org');
   addBrowserEntry(history, next);
-  assert.deepEqual(browserState(data).entries.map(entry => entry.url), ['https://www.google.com/', next.url]);
+  assert.deepEqual(browserState(data).entries.map(entry => entry.url), [webDestination('').url, next.url]);
   for (let page = 1; page <= 50; page++) addBrowserEntry(history, webDestination(`mozilla.org/${page}`));
   assert.equal(history.entries.length, 40);
   assert.equal(history.index, 39);
