@@ -49,9 +49,27 @@
   color: var(--muted);
 }
 
+.youtube-open {
+  display: flex;
+  gap: 8px;
+  margin: 16px auto 8px;
+}
+
+.youtube-open .input {
+  flex: 1;
+  min-width: 0;
+  font-size: 16px;
+}
+
 .web-panel .browser-status {
   flex-wrap: wrap;
   padding: 8px 10px;
+}
+
+.browser-status-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
 }
 
 .launcher-run-card {

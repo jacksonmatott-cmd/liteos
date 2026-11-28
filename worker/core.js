@@ -1,4 +1,4 @@
-export const VERSION = '0.11.1';
+export const VERSION = '0.11.2';
 export function sandboxPolicy(){return `default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; font-src data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'self'; sandbox allow-scripts allow-downloads`;}
 export function programPolicy(){return `default-src 'none'; script-src 'unsafe-inline' blob:; worker-src blob:; style-src 'unsafe-inline'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'self'; sandbox allow-scripts`;}
 export class HttpError extends Error { constructor(status,message){super(message);this.status=status;} }

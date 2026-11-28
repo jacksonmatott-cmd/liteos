@@ -3,14 +3,15 @@ import assert from 'node:assert/strict';
 import {addBrowserEntry, browserState, embedIssue, webDestination} from '../public/web-browser.js';
 import {isWorkerProgram, programKind} from '../public/programs.js';
 
-test('bare domains, local hosts, ports, paths, and explicit HTTP navigate to sites', () => {
+test('addresses support public HTTPS, local hosts, ports, paths, and secure upgrades', () => {
   for (const [input, expected] of [
     ['example.org/somewhere?x=1#top', 'https://example.org/somewhere?x=1#top'],
     ['www.example.org.:8443', 'https://www.example.org.:8443/'],
     ['localhost:3000', 'http://localhost:3000/'],
     ['[::1]:4173/index.html', 'http://[::1]:4173/index.html'],
     ['//example.org', 'https://example.org/'],
-    ['http://example.org', 'http://example.org/'],
+    ['http://example.org', 'https://example.org/'],
+    ['http://example.org:3000', 'http://example.org:3000/'],
     ['例子.example', 'https://xn--fsqu00a.example/'],
   ]) {
     const result = webDestination(input);
@@ -30,7 +31,7 @@ test('Google home and searches use the in-window address and preserve the query'
   }
   assert.equal(webDestination('   ').type, 'home');
   assert.equal(webDestination('google.com').url, webDestination('').url);
-  assert.equal(webDestination('https://google.com/search?q=fox&igu=0').url, 'https://www.google.com/search?q=fox&igu=1');
+  assert.equal(webDestination('https://google.com/search?q=fox&igu=0').url, 'https://www.google.com/search?q=fox&igu=1&newwindow=0');
 });
 
 test('navigation rejects non-web schemes and credentials, and iframes honor workspace boundaries', () => {
@@ -40,9 +41,37 @@ test('navigation rejects non-web schemes and credentials, and iframes honor work
   const origin = 'https://liteos.test';
   assert.equal(embedIssue(webDestination('https://example.org'), origin), '');
   assert.match(embedIssue(webDestination('https://example.org'), origin, true), /regular LiteOS desktop/);
-  assert.match(embedIssue(webDestination('http://example.org'), origin), /HTTPS/);
+  assert.match(embedIssue(webDestination('http://example.org:3000'), origin), /HTTPS/);
   assert.match(embedIssue(webDestination(origin + '/index.html'), origin), /Start/);
   assert.equal(embedIssue(webDestination('engine test'), origin), '');
+});
+
+test('copied Google result links open a validated destination', () => {
+  const googleResult = new URL('https://www.google.com/url');
+  googleResult.searchParams.set('q', 'http://example.org/results#details');
+  assert.equal(webDestination(googleResult.href).url, 'https://example.org/results#details');
+  googleResult.searchParams.set('q', 'data:text/html,example');
+  assert.throws(() => webDestination(googleResult.href), /HTTP or HTTPS/);
+  googleResult.hostname = 'google.com.example.org';
+  assert.equal(webDestination(googleResult.href).url, googleResult.href);
+});
+
+test('YouTube watch, share, Shorts, and live links open their official player', () => {
+  assert.equal(webDestination('youtube.com').type, 'youtube');
+  assert.equal(webDestination('https://m.youtube.com').url, 'https://www.youtube.com/');
+  for (const input of [
+    'https://www.youtube.com/watch?v=M7lc1UVf-VE&t=1m30s',
+    'https://youtu.be/M7lc1UVf-VE?t=90',
+    'https://youtube.com/shorts/M7lc1UVf-VE#t=90',
+    'https://m.youtube.com/live/M7lc1UVf-VE?start=90',
+  ]) {
+    const video = webDestination(input);
+    assert.equal(video.type, 'video');
+    assert.equal(video.url, 'https://www.youtube.com/embed/M7lc1UVf-VE?start=90');
+  }
+  assert.equal(webDestination('https://youtube.com.example.org/watch?v=M7lc1UVf-VE').type, 'site');
+  assert.equal(webDestination('https://www.youtube.com/watch?v=missing').type, 'site');
+  assert.equal(webDestination('https://www.youtube-nocookie.com/embed/M7lc1UVf-VE').url, 'https://www.youtube-nocookie.com/embed/M7lc1UVf-VE');
 });
 
 test('browser history avoids duplicate destinations and replaces forward entries after navigation', () => {
