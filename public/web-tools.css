@@ -1,0 +1,164 @@
+.web-panel {
+  background: var(--surface);
+}
+
+.web-panel .browser-toolbar {
+  flex-wrap: wrap;
+}
+
+.web-panel .browser-toolbar .input {
+  flex: 1 1 140px;
+}
+
+.web-panel .browser-toolbar .button {
+  flex-shrink: 0;
+  min-width: 38px;
+}
+
+.web-content {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  display: grid;
+  padding: clamp(16px, 4vw, 44px);
+  background: radial-gradient(ellipse at 50% 0, var(--accent-soft), transparent 70%);
+}
+
+.web-card {
+  width: min(100%, 500px);
+  align-self: center;
+  justify-self: center;
+  min-width: 0;
+  text-align: center;
+}
+
+.web-card > .app-tile {
+  width: 58px;
+  height: 58px;
+  margin: 0 auto 16px;
+  border-radius: 17px;
+}
+
+.web-card h2 {
+  margin-bottom: 14px;
+  overflow-wrap: anywhere;
+}
+
+.web-search {
+  display: flex;
+  gap: 8px;
+}
+
+.web-search input {
+  min-width: 0;
+  flex: 1;
+  background: var(--card);
+  border-radius: 9px;
+}
+
+.web-quick-links, .web-actions {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.web-quick-links a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--text);
+  background: var(--card);
+  font-size: 12px;
+}
+
+.web-quick-links a:hover {
+  border-color: var(--accent);
+}
+
+.web-quick-links .icon, .web-actions .icon {
+  width: 15px;
+  height: 15px;
+}
+
+.web-destination {
+  font-size: 14px;
+  color: var(--muted);
+  max-height: 6em;
+  overflow: auto;
+  overflow-wrap: anywhere;
+}
+
+.web-panel .browser-status {
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  padding: 8px 10px;
+}
+
+.web-panel .web-open-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+  white-space: nowrap;
+}
+
+.launcher-run-card {
+  margin-bottom: 24px;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--card);
+}
+
+.launcher-run-card p, .program-stopped p {
+  margin-bottom: 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.launcher-run-card .launcher-actions {
+  margin-top: 12px;
+}
+
+.file-run-button {
+  min-height: 30px;
+  font-weight: 650;
+}
+
+.program-toolbar {
+  flex-wrap: wrap;
+}
+
+.program-toolbar .button {
+  white-space: nowrap;
+}
+
+.program-stopped {
+  flex: 1;
+  align-content: center;
+  padding: 24px;
+  text-align: center;
+}
+
+@media (max-width: 600px) {
+  .web-panel .browser-toolbar .input, .web-search input {
+    font-size: 16px;
+  }
+
+  .web-panel .browser-toolbar .input {
+    flex-basis: 112px;
+  }
+
+  .web-panel .browser-status {
+    font-size: 11px;
+  }
+
+  .web-open-tab, .web-quick-links a, .program-toolbar .button {
+    min-height: 34px;
+  }
+}

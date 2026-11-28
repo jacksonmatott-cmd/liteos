@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>JavaScript console</title>
+<style>
+:root{color-scheme:dark}body{margin:0;background:#15181f;color:#e5eaf5;font:13px/1.6 ui-monospace,Consolas,monospace}header{position:sticky;top:0;display:flex;gap:12px;align-items:center;justify-content:space-between;padding:12px 16px;background:#202531;border-bottom:1px solid #393f4c}header strong{font:600 13px system-ui,sans-serif}#state{color:#a4b6e3}#output{margin:0;padding:12px 16px 24px}.line{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;padding:2px 0}.warn{color:#f8ce89}.error{color:#ff9b9b}.info{color:#b6c8fa}
+</style>
+</head>
+<body>
+<header><strong>JavaScript console</strong><span id="state" role="status">Starting…</span></header>
+<div id="output" role="log" aria-label="Program output"></div>
+<script>
+(() => {
+  const origin = new URL(location.href).origin;
+  const token = location.hash.slice(1);
+  const state = document.getElementById('state');
+  const output = document.getElementById('output');
+  let worker, consolePort, timer, sourceUrl, runnerUrl, count = 0, finished = false;
+  const maxLines = 200;
+
+  if (window === parent || !token) {
+    state.textContent = 'Open a JavaScript file in LiteOS';
+    return;
+  }
+
+  function append(text, level) {
+    if (count++ > maxLines) return;
+    const line = document.createElement('p');
+    line.className = 'line';
+    if (['warn', 'error', 'info'].includes(level)) line.classList.add(level);
+    const atEnd = document.documentElement.scrollHeight - (innerHeight + scrollY) < 70;
+    line.textContent = count === maxLines + 1 ? 'Further console output was omitted.' : text.slice(0, 2000);
+    output.append(line);
+    if (atEnd) line.scrollIntoView({block: 'end'});
+  }
+
+  function cleanup() {
+    clearTimeout(timer);
+    worker?.terminate();
+    consolePort?.close();
+    if (sourceUrl) URL.revokeObjectURL(sourceUrl);
+    if (runnerUrl) URL.revokeObjectURL(runnerUrl);
+  }
+
+  function finish(status, message) {
+    if (finished) return;
+    finished = true;
+    cleanup();
+    state.textContent = status;
+    if (message) append(message, 'error');
+  }
+
+  function workerSource(url, kind) {
+    return `self.addEventListener('message', async ({ports: [port]}) => {
+      const report = port.postMessage.bind(port);
+      const serialize = JSON.stringify.bind(JSON);
+      const stringify = String;
+      const ErrorClass = Error;
+      const nextTask = self.setTimeout.bind(self);
+      let lines = 0;
+      const display = value => {
+        if (typeof value === 'string') return value.slice(0, 1000);
+        if (value instanceof ErrorClass) return value.message;
+        if (value && typeof value === 'object') {
+          try { return serialize(value)?.slice(0, 1000) ?? stringify(value); }
+          catch { return '[Object]'; }
+        }
+        return stringify(value).slice(0, 1000);
+      };
+      for (const level of ['log', 'info', 'debug', 'warn', 'error']) {
+        console[level] = (...args) => {
+          if (lines++ > 200) return;
+          report({type: 'line', level, text: args.slice(0, 12).map(display).join(' ').slice(0, 2000)});
+        };
+      }
+      try {
+        ${kind === 'module' ? 'await import(' + JSON.stringify(url) + ');' : 'importScripts(' + JSON.stringify(url) + ');'}
+        await new Promise(resolve => nextTask(resolve, 0));
+        report({type: 'done'});
+      } catch (error) {
+        report({type: 'error', text: error instanceof ErrorClass ? error.name + ': ' + error.message : display(error)});
+      }
+    }, {once: true});`;
+  }
+
+  function launch(event) {
+    const data = event.data;
+    if (event.source !== parent || event.origin !== origin || data?.type !== 'liteos:run-program' || data.token !== token) return;
+    if (!['javascript', 'module'].includes(data.kind) || typeof data.source !== 'string' || data.source.length > 1048576) return;
+    removeEventListener('message', launch);
+    try {
+      sourceUrl = URL.createObjectURL(new Blob([data.source], {type: 'text/javascript'}));
+      runnerUrl = URL.createObjectURL(new Blob([workerSource(sourceUrl, data.kind)], {type: 'text/javascript'}));
+      worker = new Worker(runnerUrl);
+      const channel = new MessageChannel();
+      consolePort = channel.port1;
+      state.textContent = 'Running';
+      consolePort.onmessage = ({data: result}) => {
+        if (result?.type === 'line' && typeof result.text === 'string') append(result.text, result.level);
+        if (result?.type === 'done') finish('Finished');
+        if (result?.type === 'error') finish('Error', typeof result.text === 'string' ? result.text : 'Script execution failed.');
+      };
+      worker.addEventListener('error', ({message}) => finish('Error', message || 'The browser could not start this script.'));
+      timer = setTimeout(() => finish('Timed out', 'The program took longer than 10 seconds.'), 10000);
+      worker.postMessage(null, [channel.port2]);
+    } catch (error) {
+      finish('Error', error.message);
+    }
+  }
+
+  addEventListener('message', launch);
+  addEventListener('pagehide', cleanup, {once: true});
+  parent.postMessage({type: 'liteos:program-ready', token}, origin);
+})();
+</script>
+</body>
+</html>

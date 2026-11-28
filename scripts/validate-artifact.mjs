@@ -28,15 +28,24 @@ console.log("Artifact is valid ESM and exports default.fetch");
 // The app runner can execute inline code only inside its separate opaque sandbox.
 // The desktop keeps its original script policy.
 const sandboxResponse = await workerModule.default.fetch(new Request('https://liteos.test/sandbox.html'), {}, {});
+const programResponse = await workerModule.default.fetch(new Request('https://liteos.test/program.html'), {}, {});
 const desktopResponse = await workerModule.default.fetch(new Request('https://liteos.test/'), {}, {});
 assert.equal(sandboxResponse.status, 200);
+assert.equal(programResponse.status, 200);
 assert.equal(desktopResponse.status, 200);
 const sandboxCSP = sandboxResponse.headers.get('content-security-policy');
+const programCSP = programResponse.headers.get('content-security-policy');
 const desktopCSP = desktopResponse.headers.get('content-security-policy');
 assert.match(sandboxCSP, /sandbox allow-scripts allow-downloads/);
 assert.match(sandboxCSP, /connect-src 'none'/);
 assert.ok(!sandboxCSP.includes('allow-same-origin'));
 assert.match(sandboxCSP, /script-src 'unsafe-inline'/);
+assert.match(programResponse.headers.get('content-type'), /^text\/html/);
+assert.match(programCSP, /(?:^|; )sandbox allow-scripts$/);
+assert.match(programCSP, /worker-src blob:/);
+assert.match(programCSP, /connect-src 'none'/);
+assert.match(programCSP, /form-action 'none'/);
+assert.match(await programResponse.text(), /liteos:program-ready/);
 assert.ok(!/script-src[^;]*'unsafe-inline'/.test(desktopCSP));
 assert.match(desktopCSP,/frame-src 'self' https: blob:/);
 console.log('App sandbox and desktop script policies are isolated');
@@ -57,13 +66,13 @@ for(const path of ['/oblivion/','/oblivion/index.html','/oblivion/runtime/boxedw
 assert.ok(!source.includes('BoxedWine'));
 assert.deepEqual((await readdir(resolve(projectRoot,'dist/client/runtimes'))).sort(),['heroes3','sources']);
 assert.deepEqual((await readdir(resolve(projectRoot,'dist/client/runtimes/sources'))).sort(),Object.keys(JSON.parse(await readFile(resolve(projectRoot,'source-archives.json'),'utf8'))).sort());
-for(const path of ['/desktop-ui.js','/desktop-state.js','/desktop.css']){
+for(const path of ['/desktop-ui.js','/desktop-state.js','/desktop.css','/web-tools.css','/web-browser.js','/programs.js']){
  const response=await workerModule.default.fetch(new Request('https://liteos.test'+path),{},{});
  assert.equal(response.status,200);assert.ok((await response.text()).length>100);
 }
 assert.match(await desktopResponse.text(),/href="\/desktop.css"/);
 const status=await workerModule.default.fetch(new Request('https://liteos.test/api/status'),{},{});
-assert.equal((await status.json()).version,'0.10.0');
+assert.equal((await status.json()).version,'0.11.0');
 console.log('Modern desktop assets are included; removed game routes and binaries are absent.');
 
 for(const path of ['/litecraft/index.html','/litecraft/game.js','/litecraft/world.js','/litecraft/terrain.js','/litecraft/textures.js','/litecraft/software.js','/litecraft/vendor/three.module.js','/litecraft/vendor/three.core.js','/litecraft/textures/grass_top.png']){const r=await workerModule.default.fetch(new Request('https://liteos.test'+path),{},{});assert.equal(r.status,200);}

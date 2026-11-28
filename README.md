@@ -1,4 +1,4 @@
-# LiteOS 0.9.0 — Performance and reliability
+# LiteOS 0.11.0 — Run files and browse the web
 
 **A little lighter. A lot more you.**
 
@@ -8,9 +8,10 @@ LiteOS is a Windows-inspired browser desktop for computers, tablets, and phones.
 
 - Centered or left-aligned taskbar, customizable Start pins, app/file/settings search, Task View (F9), half/quarter snap layouts, drag-to-edge snapping, Show desktop with restore, a calendar with quick notes, and notification center with Do not disturb.
 - Task Manager shows actual LiteOS windows and stored file sizes. Close actions keep document save prompts. Backgrounds, light/dark themes, reduced motion, transparency, and touch layouts remain customizable.
-- **Google inside LiteOS:** Google and Lite Browser open an actual Google webpage in an embedded browser window. The LiteOS address bar searches in that same frame. Focus, Start, minimize, and restore preserve the frame. This uses Google's currently frame-compatible `webhp?igu=1` / `search?igu=1` views, not a screenshot, proxy, or a replacement search launcher. Google can change these views or show a bot check. Some destinations and Google sign-in block framing; the help button offers a separately opened tab when needed. Native Chrome is not installed or executed.
+- **Google and Lite Browser:** Enter a search to open real Google results, or enter an HTTP or HTTPS address to open that site in a browser tab. **Open in tab** is also available if your browser blocks the automatic tab. **Preview in LiteOS** embeds HTTPS sites that allow it in the normal desktop workspace.
 - Lite Write, Sheets with formulas and CSV import/export, Notes, Files, Paint, Photos, Calculator, Mines, and Tic-tac-toe run inside LiteOS.
-- Single-file HTML apps run in an isolated, offline sandbox. Compatible HTTPS web apps can also be embedded. An App Center includes a working Counter demo and an HTML app editor. Heroes III has a dedicated browser engine described below. Other Windows EXE/MSI files and Steam games can be stored and downloaded; general native execution requires a compatible remote Windows host.
+- **Run files:** In File Explorer, choose **Upload files**, select your file, then choose **Run**. Single-file HTML apps with inline CSS and JavaScript open in a window. Standalone `.js` and `.mjs` files run offline in a separate worker and display console messages and errors. JavaScript runs have a 10-second limit and support Stop and Restart. Use top-level `await` in an `.mjs` file for asynchronous work. `.lite` files ask for confirmation before running in the LiteScript terminal. Runnable files have a 1 MB limit.
+- Lite Apps includes runnable JavaScript and HTML demos. Heroes III has a dedicated browser engine described below. Windows EXE/MSI files and Steam games can be stored and downloaded. General native execution requires a compatible remote Windows host.
 - LiteFS folders, import, rename, preview, downloads, Recycle Bin, restore, permanent deletion, and batch-inspired LiteScript commands.
 - Password-protected local parent and child profiles with separate file spaces. Passwords use salted PBKDF2-SHA256 hashes (210,000 iterations). There are no built-in passwords. Local profiles do not authenticate to GitHub or Google.
 - Parent-approved group policy changes and a local audit log for security-tool exports. Children have AI, Share, external websites, and installed game runtimes disabled by default. These are LiteOS interface controls; someone who administers the browser or device can inspect or change local storage. They do not manage Windows Group Policy, antivirus, a firewall, or the rest of the device.

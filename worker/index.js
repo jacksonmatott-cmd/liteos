@@ -1,17 +1,18 @@
 import {api} from './api.js';
-import {HttpError,sandboxPolicy} from './core.js';
+import {HttpError,programPolicy,sandboxPolicy} from './core.js';
 import {gameRuntime,engineSource} from './game-runtime.js';
 // The build replaces this declaration with the project's static asset bytes.
 const ASSETS = {};
 const SECURITY={'X-Content-Type-Options':'nosniff','Referrer-Policy':'strict-origin-when-cross-origin','Permissions-Policy':'camera=(), microphone=(), geolocation=()','X-Frame-Options':'SAMEORIGIN','Content-Security-Policy':"default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; font-src 'self'; media-src 'self' blob:; frame-src 'self' https: blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'"};
 const GAME_CSP="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; connect-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; media-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'";
+const RUNNER_POLICIES={'/sandbox.html':sandboxPolicy(),'/program.html':programPolicy()};
 export default {async fetch(request,env,ctx){const p=new URL(request.url).pathname;let response;try{
  if(!['GET','HEAD'].includes(request.method)&&!p.startsWith('/api/'))throw new HttpError(405,'Method not allowed.');
  if(p==='/api/runtime/heroes3/vcmiclient.js')response=await gameRuntime(request,env,ctx);
  else if(p.startsWith('/runtimes/sources/'))response=await engineSource(request,env,ctx);
  else if(p.startsWith('/api/'))response=await api(request,env,ctx);
  else if(p.startsWith('/runtimes/heroes3/'))response=await gameRuntime(request,env,ctx);
- else{const route=p==='/'||p==='/game-mode'?'/index.html':p==='/heroes3/'?'/heroes3/index.html':p,asset=ASSETS[route];response=asset?assetResponse(request,asset,p==='/sandbox.html'?{'Content-Security-Policy':sandboxPolicy()}:{}):new Response('Not found',{status:404,headers:{'Cache-Control':'no-store'}});}
+ else{const route=p==='/'||p==='/game-mode'?'/index.html':p==='/heroes3/'?'/heroes3/index.html':p,asset=ASSETS[route];const policy=Object.hasOwn(RUNNER_POLICIES,route)?RUNNER_POLICIES[route]:null;response=asset?assetResponse(request,asset,policy?{'Content-Security-Policy':policy,'Cross-Origin-Resource-Policy':'same-origin'}:{}):new Response('Not found',{status:404,headers:{'Cache-Control':'no-store'}});}
 
  }catch(e){if(!(e instanceof HttpError))console.error('LiteOS request failed',e.message);response=Response.json({error:e instanceof HttpError?e.message:'LiteOS could not complete this request. Please retry.'},{status:e.status||500,headers:{'Cache-Control':'no-store'}});}
  const headers=new Headers(response.headers);for(const[k,v]of Object.entries(SECURITY))if(!headers.has(k))headers.set(k,v);
