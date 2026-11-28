@@ -1,3 +1,5 @@
+import {devicePath} from './litefs-path.js';
+import {planUpload,transferFile} from './file-system.js';
 // Profiles live only in this browser. No hosted database or object store is used.
 // These controls protect the LiteOS interface, not a device from its administrator.
 const encode = new TextEncoder();
@@ -10,12 +12,7 @@ export async function passwordHash(password, salt) {
   const key = await crypto.subtle.importKey('raw', encode.encode(password), 'PBKDF2', false, ['deriveBits']);
   return hex(await crypto.subtle.deriveBits({name:'PBKDF2',salt:encode.encode(salt),iterations:210000,hash:'SHA-256'},key,256));
 }
-export function devicePath(value) {
-  if (typeof value !== 'string' || value.length > 700 || /[\x00-\x1f]/.test(value)) fail('Invalid LiteFS path.');
-  const parts = value.replaceAll('\\','/').replace(/^L:/i,'').split('/').filter(Boolean);
-  if (parts.some(p => p === '.' || p === '..' || p.length > 120 || /[<>:"|?*]/.test(p)) || parts[0] !== 'Home' || parts.length < 2) fail('Use a valid path inside L:/Home.');
-  return '/' + parts.join('/');
-}
+export {devicePath} from './litefs-path.js';
 const password = p => { if (typeof p !== 'string' || p.length < 8 || p.length > 200) fail('Use a password between 8 and 200 characters.'); };
 const username = n => { n = String(n || '').trim().toLowerCase(); if (!/^[a-z0-9_]{3,30}$/.test(n)) fail('Use 3–30 letters, numbers, or underscores.'); return n; };
 const publicUser = u => ({id:u.id,username:u.username,display_name:u.display_name,role:u.role,household_id:u.household_id,preferences:u.preferences || {}});
@@ -81,6 +78,7 @@ export class DeviceAccounts {
     const session=meta.sessions.find(s=>s.token_hash===tokenHash);
     const u=session && meta.users.find(u=>u.id===session.user_id);
     if (!u) fail('Sign in to a profile on this device.',401);
+    if(options.expectedUser&&options.expectedUser!==u.id)fail('The active profile changed. Upload again from the intended account.',409);
     const household=meta.families.find(h=>h.id===u.household_id);
     const pol={...DEVICE_POLICIES,...household.policies};
     const requireParent=() => { if(u.role!=='parent') fail('A parent account is required.',403); };
@@ -144,6 +142,8 @@ export class DeviceAccounts {
       await this.set('profile:'+u.id,restored.files);
       Object.assign(u.preferences,restored.preferences);log(u,'workspace.imported');await save();return {preferences:u.preferences};
     }
+    if(path==='/files/upload'&&method==='POST'){policy(u,pol,'allowImports');const plan=planUpload(files,d.get('file'),d.get('destination'),d.get('relative')||'',{maxBytes:pol.maxUploadMB*1048576});await this.set('profile:'+u.id,plan.files);log(u,'file.uploaded');await save();return {ok:true,file:{id:plan.file.id,path:plan.file.path,name:plan.file.name}};}
+    if(path.startsWith('/files/')&&path.endsWith('/transfer')&&method==='POST'){const plan=transferFile(files,path.split('/')[2],d.destination,d.mode);await this.set('profile:'+u.id,plan.files);log(u,'file.'+(d.mode==='move'?'moved':'copied'));await save();return {ok:true,file:{id:plan.file.id,path:plan.file.path,name:plan.file.name},from:plan.from};}
     if(path==='/files' && method==='GET') return {files};
     if(path==='/files' && method==='POST') { add(d); return persist(); }
     if(path==='/files/import' && method==='POST') {
