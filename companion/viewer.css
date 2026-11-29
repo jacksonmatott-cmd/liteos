@@ -1,0 +1,32 @@
+:root { color-scheme: light dark; font: 14px system-ui, sans-serif; background: Canvas; color: CanvasText; }
+* { box-sizing: border-box; }
+body { margin: 0; }
+[hidden] { display: none !important; }
+input, button { font: inherit; border: 1px solid color-mix(in srgb, CanvasText 23%, Canvas); border-radius: 8px; padding: 8px 11px; }
+input { min-width: 0; background: Field; color: FieldText; }
+button { cursor: pointer; background: ButtonFace; color: ButtonText; white-space: nowrap; }
+button:focus-visible, input:focus-visible { outline: 2px solid #397ce6; outline-offset: 2px; }
+.primary { background: #1762cb; color: #fff; border-color: #1762cb; }
+#pair { height: 100dvh; display: grid; place-items: center; overflow: auto; padding: 18px; }
+#pair-form { width: min(100%, 410px); }
+h1 { font-size: 23px; margin: 0 0 12px; }
+p { line-height: 1.5; }
+label { display: block; margin-bottom: 6px; font-weight: 600; }
+.row { display: flex; gap: 8px; }
+.row input { flex: 1; }
+#connected { display: flex; flex-direction: column; height: 100dvh; }
+#navigate, #text-form { display: flex; gap: 6px; padding: 7px; flex-wrap: wrap; }
+#navigate { border-bottom: 1px solid color-mix(in srgb, CanvasText 15%, Canvas); }
+#text-form { border-top: 1px solid color-mix(in srgb, CanvasText 15%, Canvas); }
+#address, #text { flex: 1 1 150px; }
+.navigation { display: flex; gap: 4px; }
+.navigation button { min-width: 37px; }
+#screen { flex: 1; min-height: 0; background: #202229; color: #e1e7f5; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center; overflow: hidden; }
+#frame { display: block; max-width: 100%; max-height: 100%; touch-action: none; user-select: none; }
+#status { position: fixed; bottom: 62px; right: 10px; max-width: calc(100vw - 20px); padding: 8px 12px; border-radius: 8px; background: #1b263b; color: white; }
+@media (max-width: 520px) {
+  input { font-size: 16px; }
+  .navigation { flex-basis: 100%; }
+  #text { flex-basis: 100%; }
+  #status { bottom: 96px; }
+}

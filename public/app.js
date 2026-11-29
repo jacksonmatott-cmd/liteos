@@ -1,4 +1,4 @@
-import {addBrowserEntry,browserState,embedIssue,webAddress,webDestination} from './web-browser.js';
+import {addBrowserEntry,browserState,companionAddress,embedIssue,webAddress,webDestination} from './web-browser.js';
 import {isWorkerProgram,MAX_PROGRAM_BYTES,programKind,PROGRAM_DEMO} from './programs.js';
 import {explorerView,explorerTabs,transfersView} from './explorer.js';
 import {planUpload,transferFile,navigateFolder,folderLabel} from './file-system.js';
@@ -38,7 +38,7 @@ function displayName(){return S.user?.display_name||'Guest';}function initials()
 function fmtSize(n){if(!n)return '—';if(n<1024)return n+' B';if(n<1048576)return (n/1024).toFixed(1)+' KB';if(n>=1073741824)return (n/1073741824).toFixed(1)+' GB';return (n/1048576).toFixed(1)+' MB';}
 function fmtDate(t){return new Date(t).toLocaleDateString(undefined,{month:'short',day:'numeric'});}
 function btn(text,action,cls='secondary',extra=''){return `<button type="button" class="button ${cls}" data-action="${action}" ${extra}>${text}</button>`;}
-function openApp(app,data={}){if(!apps[app])return;if(app==='apphost'&&(!data.fileId||!['html','web','javascript','module'].includes(data.kind))){toast('Choose an app from Lite Apps.',true);return;}if(['heroes3','litecraft'].includes(app)&&!requireFeature('allowGameRuntime'))return;if(app==='terminal'&&!requireFeature('allowTerminal'))return;if((app==='remote'||app==='browser'||app==='google')&&!requireFeature('allowExternalApps'))return;S.menu=null;S.context=null;S.snapFor=null;S.desktopRestore=null;let w=S.wins.find(w=>w.app===app&&(!['notes','files','apphost'].includes(app)||(app==='apphost'&&w.data.fileId===data.fileId)));if(w){w.min=false;if(app==='apphost'){w.data={...data};}else if(app==='remote'){if(w.data.blobURL)URL.revokeObjectURL(w.data.blobURL);w.data={...data};}else Object.assign(w.data,data);focusWin(w.id);return;}if(['heroes3','litecraft'].includes(app))data={gameToken:newId(),profile:S.user?.id||'guest',...data};if(['browser','google'].includes(app))data={browserToken:newId(),...data};const count=S.wins.length;w={id:newId(),app,data:{...data},z:++S.z,min:false,max:false,x:Math.max(118,Math.round((innerWidth-apps[app].w)/2)-85)+count*16,y:Math.min(66+count*19,140),w:Math.min(apps[app].w,innerWidth-135),h:Math.min(apps[app].h,innerHeight-105)};if(app==='files'||app==='bin')w.data={page:0,filter:'',path:'/Home',history:['/Home'],historyIndex:0,...data,trash:app==='bin',selected:null};if(app==='notes')w.data={name:'Untitled.txt',text:'',saved:true,...data};if(app==='settings')w.data={category:'system',tab:'overview',...data};if(app==='terminal')w.data={output:[{text:'LiteOS [Version 0.11.2]\nLiteScript 0.1 · Your ideas, one command at a time.\nType HELP to get started.\n'}],...data};if(app==='write')w.data={name:'My document.md',text:'# A fresh document\n\nA place for your next idea.\n\n- Write something worth keeping.\n- Make it your own.\n',saved:true,preview:false,...data};if(app==='sheets')w.data={name:'My spreadsheet.litesheet',cells:sampleSheet(),selected:'A1',saved:true,...data};if(app==='calc')w.data={expression:'0'};if(app==='games')w.data={game:'tic',board:Array(9).fill(''),turn:'X',...data};Object.assign(w,fitWindowBounds(w,innerWidth,innerHeight));S.wins.push(w);S.active=w.id;render();loadAppData(w);}
+function openApp(app,data={}){if(!apps[app])return;if(app==='apphost'&&(!data.fileId||!['html','web','javascript','module'].includes(data.kind))){toast('Choose an app from Lite Apps.',true);return;}if(['heroes3','litecraft'].includes(app)&&!requireFeature('allowGameRuntime'))return;if(app==='terminal'&&!requireFeature('allowTerminal'))return;if((app==='remote'||app==='browser'||app==='google')&&!requireFeature('allowExternalApps'))return;S.menu=null;S.context=null;S.snapFor=null;S.desktopRestore=null;let w=S.wins.find(w=>w.app===app&&(!['notes','files','apphost'].includes(app)||(app==='apphost'&&w.data.fileId===data.fileId)));if(w){w.min=false;if(app==='apphost'){w.data={...data};}else if(app==='remote'){if(w.data.blobURL)URL.revokeObjectURL(w.data.blobURL);w.data={...data};}else Object.assign(w.data,data);focusWin(w.id);return;}if(['heroes3','litecraft'].includes(app))data={gameToken:newId(),profile:S.user?.id||'guest',...data};if(['browser','google'].includes(app))data={browserToken:newId(),...data};const count=S.wins.length;w={id:newId(),app,data:{...data},z:++S.z,min:false,max:false,x:Math.max(118,Math.round((innerWidth-apps[app].w)/2)-85)+count*16,y:Math.min(66+count*19,140),w:Math.min(apps[app].w,innerWidth-135),h:Math.min(apps[app].h,innerHeight-105)};if(app==='files'||app==='bin')w.data={page:0,filter:'',path:'/Home',history:['/Home'],historyIndex:0,...data,trash:app==='bin',selected:null};if(app==='notes')w.data={name:'Untitled.txt',text:'',saved:true,...data};if(app==='settings')w.data={category:'system',tab:'overview',...data};if(app==='terminal')w.data={output:[{text:'LiteOS [Version 0.12.0]\nLiteScript 0.1 · Your ideas, one command at a time.\nType HELP to get started.\n'}],...data};if(app==='write')w.data={name:'My document.md',text:'# A fresh document\n\nA place for your next idea.\n\n- Write something worth keeping.\n- Make it your own.\n',saved:true,preview:false,...data};if(app==='sheets')w.data={name:'My spreadsheet.litesheet',cells:sampleSheet(),selected:'A1',saved:true,...data};if(app==='calc')w.data={expression:'0'};if(app==='games')w.data={game:'tic',board:Array(9).fill(''),turn:'X',...data};Object.assign(w,fitWindowBounds(w,innerWidth,innerHeight));S.wins.push(w);S.active=w.id;render();loadAppData(w);}
 function focusWin(id){S.menu=null;S.context=null;S.snapFor=null;const w=S.wins.find(x=>x.id===id);if(!w)return;w.z=++S.z;w.min=false;S.active=id;render();}
 function currentWin(){return S.wins.find(w=>w.id===S.active);}function winByEl(el){return S.wins.find(w=>w.id===el.closest('.window')?.dataset.win)||currentWin();}
 function closeWin(id){const w=S.wins.find(x=>x.id===id);if(['heroes3','litecraft'].includes(w?.app)&&w.data.running&&!confirm('Save inside the game first. Close this game window now?'))return;if(w?.data.blobURL)URL.revokeObjectURL(w.data.blobURL);S.wins=S.wins.filter(x=>x.id!==id);S.active=S.wins.filter(w=>!w.min).sort((a,b)=>b.z-a.z)[0]?.id;render();}
@@ -61,6 +61,15 @@ function assistantHTML(){return `<div class="assistant-layout"><div class="assis
 function terminalHTML(w){return `<div class="terminal-layout"><div class="terminal-top"><span>LITESCRIPT 0.1</span><span>Browser sandbox · L:/Home</span></div><div class="terminal-output">${w.data.output.map(o=>`<span class="${o.error?'error':o.prompt?'prompt':''}">${H(o.text)}</span>\n`).join('')}</div><form class="terminal-form" data-form="terminal"><span>L:/Home&gt;</span><input name="command" autocomplete="off" spellcheck="false" aria-label="LiteScript command" placeholder="Type a command…"><button ${w.data.running?'disabled':''}>Run</button></form></div>`;}
 function browserHTML(w) {
  const history=browserState(w.data),entry=history.entries[history.index];
+ if(w.data.companion&&!crossOriginIsolated){
+  return `<div class="embedded-browser web-panel">
+   <iframe class="browser-frame" title="Full browser companion" src="${H(w.data.companion.url)}" sandbox="allow-scripts allow-same-origin allow-forms" referrerpolicy="no-referrer"></iframe>
+   <footer class="browser-status">
+    <span>Full browser · ${H(w.data.companion.host)}</span>
+    <button class="text-button" data-action="browser-embedded">Embedded view</button>
+   </footer>
+  </div>`;
+ }
  const issue=embedIssue(entry,location.origin,crossOriginIsolated);
  const google=entry.type==='home'||entry.type==='search';
  const title=google?'Google inside LiteOS':entry.label+' inside LiteOS';
@@ -86,6 +95,7 @@ function browserHTML(w) {
  <footer class="browser-status">
   <span>${I(google?'google':'browser')}${H(entry.label)}</span>
   <div class="browser-status-actions">
+   <button class="text-button browser-full" data-action="browser-companion">Full browser</button>
    <button class="text-button" data-action="browser-paste">Paste link</button>
    <button class="text-button" data-action="browser-help">Site not loading?</button>
   </div>
@@ -114,7 +124,7 @@ function settingsContent(c,t){const used=S.files.reduce((n,f)=>n+(f.size||0),0);
  if(t==='display')return card('Your display',settingSelect('Interface theme','Choose light, dark, or follow your device.','theme',[['light','Light'],['dark','Dark'],['system','Use device setting']])+settingSelect('Text size','Larger text for a more comfortable workspace.','fontScale',[['normal','Default'],['large','Large']])+settingToggle('Transparency','Glass effects in Start and the taskbar.','transparency')+settingToggle('Show desktop shortcuts','Keep your most-used Lite apps close.','desktopIcons'));
  if(t==='performance')return card('Performance mode',settingSelect('Rendering profile','Balanced is recommended. Efficiency caps LiteCraft at 30 FPS and reduces transparency; Quality allows a sharper game image.','performanceMode',[['balanced','Balanced'],['efficiency','Efficiency'],['quality','Quality']])+`<p>Minimized LiteCraft windows and hidden tabs stop drawing. Game simulation pauses until you resume. These settings apply to LiteOS and supported apps.</p>`)+card('Browser storage',healthHTML());
  if(t==='storage')return card('LiteFS storage',`<div class="stat-grid"><div class="stat"><strong>${fmtSize(used)}</strong><small>File data</small></div><div class="stat"><strong>${S.files.filter(f=>f.kind==='file'&&!f.trashed).length}</strong><small>Files</small></div><div class="stat"><strong>${S.files.filter(f=>f.trashed).length}</strong><small>In Recycle Bin</small></div></div><div class="progress-track"><div style="width:${Math.max(1,Math.min(100,used/(250*1048576)*100))}%"></div></div><p class="muted" style="font-size:12px">${S.user?'250 MB local allowance per profile; browser storage limits also apply.':'Guest storage uses your browser’s available device storage.'} Upload limit: ${S.pol.maxUploadMB} MB per file.</p>${btn('Open your files','open','secondary','data-app="files" data-path="/Home"')}`)+card('Browser storage',healthHTML())+card('Your file structure','<div class="list-info"><div><span>L:/Home</span><strong>Your personal files</strong></div><div><span>L:/Home/Documents</span><strong>Notes & scripts</strong></div><div><span>L:/Home/Downloads</span><strong>Imported files</strong></div><div><span>L:/Home/Apps</span><strong>Web app manifests</strong></div></div>');
- return `<div class="about-logo"><img src="/assets/lite.svg" alt="LiteOS logo"><span><strong>LiteOS</strong><small>A little lighter. A lot more you.</small></span></div>`+card('Your system',`<div class="list-info"><div><span>Edition</span><strong>LiteOS Personal</strong></div><div><span>Version</span><strong>0.11.2 · Desktop edition</strong></div><div><span>Workspace</span><strong>${S.user?'Device profile':'Guest · This device'}</strong></div><div><span>File system</span><strong>LiteFS</strong></div><div><span>Language</span><strong>LiteScript 0.1</strong></div><div><span>Display</span><strong>${innerWidth} × ${innerHeight}</strong></div></div>`)+card('Session preferences',settingSelect('Automatically lock','Locks your device profile when inactive. Guest mode uses a simple lock screen.','autoLockMinutes',[[0,'Never'],[5,'5 minutes'],[15,'15 minutes'],[30,'30 minutes'],[60,'1 hour']])+settingToggle('Taskbar seconds','Show seconds in your desktop clock.','showSeconds')+settingToggle('Do not disturb','Keep notifications in Notification center without pop-up messages.','doNotDisturb'));
+ return `<div class="about-logo"><img src="/assets/lite.svg" alt="LiteOS logo"><span><strong>LiteOS</strong><small>A little lighter. A lot more you.</small></span></div>`+card('Your system',`<div class="list-info"><div><span>Edition</span><strong>LiteOS Personal</strong></div><div><span>Version</span><strong>0.12.0 · Desktop edition</strong></div><div><span>Workspace</span><strong>${S.user?'Device profile':'Guest · This device'}</strong></div><div><span>File system</span><strong>LiteFS</strong></div><div><span>Language</span><strong>LiteScript 0.1</strong></div><div><span>Display</span><strong>${innerWidth} × ${innerHeight}</strong></div></div>`)+card('Session preferences',settingSelect('Automatically lock','Locks your device profile when inactive. Guest mode uses a simple lock screen.','autoLockMinutes',[[0,'Never'],[5,'5 minutes'],[15,'15 minutes'],[30,'30 minutes'],[60,'1 hour']])+settingToggle('Taskbar seconds','Show seconds in your desktop clock.','showSeconds')+settingToggle('Do not disturb','Keep notifications in Notification center without pop-up messages.','doNotDisturb'));
  }
  if(c==='personal'){
  if(t==='wallpaper')return card('Choose your background',`<div class="wallpaper-grid">${[['blue','Twilight'],['aurora','Aurora'],['dusk','Dusk'],['midnight','Midnight'],['light','Daylight']].map(([v,n])=>`<button class="wallpaper-preview wallpaper-${v} ${S.prefs.wallpaper===v?'selected':''}" data-action="wallpaper" data-value="${v}" aria-label="${n}"><small>${n}</small></button>`).join('')}</div>${btn(I('upload')+'Choose a photo','background-import','secondary small')}`,'Start fresh with a Lite wallpaper, or use your own photo.');
@@ -298,8 +308,10 @@ document.addEventListener('click',async e=>{if(e.detail>1&&e.target.closest('.de
  }
  case'browser-reload':refreshBrowser(w);break;
  case'youtube-example':navigateBrowser(w,'https://www.youtube.com/watch?v=M7lc1UVf-VE');break;
+ case'browser-companion':if(w&&requireFeature('allowExternalApps'))showBrowserCompanion(w);break;
+ case'browser-embedded':delete w.data.companion;refreshBrowser(w);break;
  case'browser-paste':await pasteBrowserLink(w);break;
- case'browser-help':showModal(`<h2>Site not loading?</h2><p>If tapping a Google result has no effect, touch and hold it to copy its link. Use Paste link in Lite Browser, then choose Go.</p><p>Some sites block embedding. For YouTube, paste a video link to load its built-in player.</p><div class="form-actions">${btn('Done','modal-close')}</div>`,'browser-help');break;
+ case'browser-help':showModal(`<h2>Site not loading?</h2><p>If tapping a Google result has no effect, touch and hold it to copy its link. Use Paste link in Lite Browser, then choose Go.</p><p>Sites that block embedding can open with Full browser from a connected computer.</p><div class="form-actions">${btn('Done','modal-close')}</div>`,'browser-help');break;
  case'desktop-mode':if(!S.wins.some(x=>['heroes3','litecraft'].includes(x.app)&&x.data.running))location.href='/';else toast('Save and close running games before leaving game mode.',true);break;
  case'external':external(el.dataset.url);break;
  case'install-web':{if(!requireFeature('allowExternalApps'))break;const [name,description,letter,url,mode='external']=webApps[Number(el.dataset.index)];const existing=S.files.find(f=>f.path==='/Home/Apps/'+name+'.liteapp'&&!f.trashed);if(existing){const manifest=JSON.parse(await readContent(existing));if(['embedded','native'].includes(mode)&&manifest.url===url&&manifest.mode==='external')await updateFile(existing,{content:JSON.stringify({...manifest,mode,...(mode==='native'?{app:'google'}:{})},null,2)});await openFile(S.files.find(f=>f.id===existing.id));break;}const installed=await createFile('/Home/Apps/'+name+'.liteapp',JSON.stringify({name,url,mode,...(mode==='native'?{app:'google'}:{})},null,2));if(['embedded','native'].includes(mode))await openFile(installed);toast(name+' added to L:/Home/Apps.');render();break;}
@@ -362,6 +374,16 @@ document.addEventListener('submit',async e=>{const form=e.target;if(!form.datase
  case'chat':await askAI(S.chatDraft||$('#chat-input').value);break;
  case'terminal':await runCommands(w,data.command);break;
  case'browser':navigateBrowser(w,data.query);break;
+ case'companion-connect':{
+  if(S.lock||!requireFeature('allowExternalApps')||S.modal?.type!=='companion')break;
+  const browser=S.wins.find(win=>win.id===S.modal.data.winId);
+  if(!browser)throw Error('Open Lite Browser to connect again.');
+  const history=browserState(browser.data);
+  browser.data.companion=companionAddress(data.url,location.origin,history.entries[history.index]);
+  hideModal();
+  refreshBrowser(browser);
+  break;
+ }
  case'youtube-video':navigateBrowser(w,data.query,{videoOnly:true});break;
  case'remote':{if(!requireFeature('allowExternalApps'))break;let url;try{url=new URL(data.url);if(url.protocol!=='https:')throw Error();}catch{throw Error('Enter a valid HTTPS streaming address.');}w.data={url:url.href};render();toast('Connecting to your streaming service.');break;}
  case'family':await api('/family',{method:'POST',body:JSON.stringify(data)});S.family=(await api('/family')).members;hideModal();render();toast('Family member created.');break;
@@ -446,6 +468,15 @@ window.addEventListener('message',event=>{
  if(kind==='html'&&message.type==='liteos:sandbox-ready')event.source.postMessage({type:'liteos:launch',token,html:content},'*');
  if(isWorkerProgram(kind)&&allowed('allowTerminal')&&message.type==='liteos:program-ready')event.source.postMessage({type:'liteos:run-program',token,kind,source:content},'*');
 });
+
+function showBrowserCompanion(win) {
+ if(crossOriginIsolated){toast('Open Lite Browser on the regular desktop to connect a browser.',true);return;}
+ showModal(`<h2>Full browser</h2>
+ <p>Open sites in Edge or Chrome on your computer and control them inside LiteOS.</p>
+ <p><a href="/downloads/LiteOS-Browser-Companion.zip" download>Download the Windows companion</a>. Extract it and start it using the instructions inside.</p>
+ <form data-form="companion-connect"><label class="field"><span>Companion address</span><input class="input" name="url" type="url" placeholder="https://your-browser.trycloudflare.com" autocomplete="off" required></label>
+ <div class="form-error"></div><div class="form-actions"><button class="button" type="submit">Connect browser</button></div></form>`,'companion',{winId:win.id});
+}
 
 function refreshBrowser(win) {
  win.data.browserToken=newId();

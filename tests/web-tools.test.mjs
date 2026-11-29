@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {addBrowserEntry, browserState, embedIssue, webDestination} from '../public/web-browser.js';
+import {addBrowserEntry, browserState, companionAddress, embedIssue, webDestination} from '../public/web-browser.js';
 import {isWorkerProgram, programKind} from '../public/programs.js';
 
 test('addresses support public HTTPS, local hosts, ports, paths, and secure upgrades', () => {
@@ -102,4 +102,20 @@ test('the runner recognizes exact case-insensitive file extensions', () => {
   }
   assert.equal(isWorkerProgram(programKind('worker.MJS')), true);
   assert.equal(isWorkerProgram(programKind('app.HTML')), false);
+});
+
+test('Full browser keeps the selected site and rejects unsafe or same-origin companion addresses', () => {
+  const origin = 'https://liteos.example';
+  const remote = 'https://browser.example';
+  const entry = webDestination('example.org/test?q=abc');
+  const connected = companionAddress(remote, origin, entry);
+  assert.equal(connected.host, 'browser.example');
+  assert.equal(new URLSearchParams(new URL(connected.url).hash.slice(1)).get('url'), entry.url);
+  assert.throws(() => companionAddress(origin + '/program', origin, entry));
+  assert.throws(() => companionAddress('http://browser.example', origin, entry));
+  assert.throws(() => companionAddress('https://browser.example/?code=example', origin, entry));
+  const search = companionAddress(remote, origin, webDestination('hello world'));
+  const target = new URL(new URLSearchParams(new URL(search.url).hash.slice(1)).get('url'));
+  assert.equal(target.searchParams.get('q'), 'hello world');
+  assert.equal(target.searchParams.has('igu'), false);
 });

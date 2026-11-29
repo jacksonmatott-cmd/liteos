@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+ <meta charset="utf-8">
+ <meta name="viewport" content="width=device-width,initial-scale=1">
+ <meta name="color-scheme" content="light dark">
+ <title>LiteOS Full Browser</title>
+ <link rel="stylesheet" href="./viewer.css">
+ <script src="./viewer.js" defer></script>
+</head>
+<body>
+ <main id="pair">
+  <form id="pair-form" method="post">
+   <h1>Connect your browser</h1>
+   <p>Enter the pairing code shown on the computer running the LiteOS Browser Companion.</p>
+   <label for="code">Pairing code</label>
+   <div class="row">
+    <input id="code" type="password" maxlength="32" autocomplete="off" required>
+    <button class="primary" type="submit">Connect</button>
+   </div>
+  </form>
+ </main>
+ <main id="connected" hidden>
+  <form id="navigate" aria-label="Remote browser address">
+   <div class="navigation">
+    <button type="button" data-action="back" aria-label="Back">←</button>
+    <button type="button" data-action="forward" aria-label="Forward">→</button>
+    <button type="button" data-action="reload" aria-label="Reload">⟳</button>
+    <button type="button" data-action="home" aria-label="Google home">⌂</button>
+   </div>
+   <input id="address" type="text" maxlength="4096" aria-label="Search or enter a website" placeholder="Search or enter a website" autocomplete="off" spellcheck="false" required>
+   <button type="submit" class="primary">Go</button>
+  </form>
+  <section id="screen" aria-label="Remote browser page" tabindex="0">
+   <span id="loading">Waiting for the browser…</span>
+   <img id="frame" alt="Live remote browser view" draggable="false" hidden>
+  </section>
+  <form id="text-form" aria-label="Type into the remote page">
+   <input id="text" maxlength="2048" placeholder="Type into the page" aria-label="Text for the page" autocomplete="off">
+   <button type="submit">Send text</button>
+   <button type="button" data-action="enter">Enter</button>
+   <button type="button" data-action="disconnect">Disconnect</button>
+  </form>
+ </main>
+ <output id="status" role="status" aria-live="polite" hidden></output>
+</body>
+</html>

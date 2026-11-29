@@ -87,6 +87,35 @@ export function embedIssue(entry, origin, isolated = false) {
   return '';
 }
 
+export function companionAddress(value, siteOrigin, entry) {
+  let url;
+  try { url = new URL(value.trim()); }
+  catch { throw new Error('Enter the HTTPS address shown by the Browser Companion.'); }
+  const site = new URL(siteOrigin);
+  const localPreview = site.protocol === 'http:' && LOCAL_HOST.test(site.hostname) && LOCAL_HOST.test(url.hostname);
+  if (url.protocol !== 'https:' && !(localPreview && url.protocol === 'http:')) {
+    throw new Error('Enter the HTTPS address shown by the Browser Companion.');
+  }
+  if (url.origin === siteOrigin || url.username || url.password || url.search || url.hash) {
+    throw new Error('Enter a separate companion address without credentials or URL parameters.');
+  }
+  if (!url.pathname.endsWith('/')) url.pathname += '/';
+  const page = new URL(entry.url);
+  if (entry.type === 'home') page.href = GOOGLE;
+  if (entry.type === 'search') {
+    page.searchParams.delete('igu');
+    page.searchParams.delete('newwindow');
+  }
+  if (entry.type === 'video') {
+    const video = page.pathname.split('/').at(-1);
+    const start = page.searchParams.get('start');
+    page.href = 'https://www.youtube.com/watch?v=' + video;
+    if (start) page.searchParams.set('t', start);
+  }
+  url.hash = new URLSearchParams({url: page.href}).toString();
+  return {url: url.href, host: url.hostname};
+}
+
 export function browserState(data) {
   return data.browserHistory ??= {entries: [HOME], index: 0};
 }

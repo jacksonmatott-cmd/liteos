@@ -72,6 +72,11 @@
   flex-wrap: wrap;
 }
 
+.browser-status-actions .browser-full {
+  font-weight: 650;
+  color: var(--accent);
+}
+
 .launcher-run-card {
   margin-bottom: 24px;
   padding: 16px;

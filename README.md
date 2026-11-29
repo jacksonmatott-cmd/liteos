@@ -1,4 +1,4 @@
-# LiteOS 0.11.2 — Browse inside LiteOS
+# LiteOS 0.12.0 — Full browser inside LiteOS
 
 **A little lighter. A lot more you.**
 
@@ -9,6 +9,7 @@ LiteOS is a Windows-inspired browser desktop for computers, tablets, and phones.
 - Centered or left-aligned taskbar, customizable Start pins, app/file/settings search, Task View (F9), half/quarter snap layouts, drag-to-edge snapping, Show desktop with restore, a calendar with quick notes, and notification center with Do not disturb.
 - Task Manager shows actual LiteOS windows and stored file sizes. Close actions keep document save prompts. Backgrounds, light/dark themes, reduced motion, transparency, and touch layouts remain customizable.
 - **Google and Lite Browser:** Search Google or enter a website address in the toolbar. To open a copied Google result, select **Paste link**, then **Go**. Enter **youtube.com** to open the video launcher, or paste a YouTube video link into the address bar to open the official player. Websites and video owners control whether they can be embedded. Google can request browser verification.
+- **Full browser:** Select **Lite Browser → Full browser** for websites that require a top-level browser. The Windows companion starts a separate Edge or Chrome session and streams the page to the LiteOS window with mouse, touch, keyboard, and address navigation controls. Download it from Lite Browser. The host PC must stay on. See [companion setup](companion/README.md).
 - Lite Write, Sheets with formulas and CSV import/export, Notes, Files, Paint, Photos, Calculator, Mines, and Tic-tac-toe run inside LiteOS.
 - **Run files:** In File Explorer, choose **Upload files**, select your file, then choose **Run**. Single-file HTML apps with inline CSS and JavaScript open in a window. Standalone `.js` and `.mjs` files run offline in a separate worker and display console messages and errors. JavaScript runs have a 10-second limit and support Stop and Restart. Use top-level `await` in an `.mjs` file for asynchronous work. `.lite` files ask for confirmation before running in the LiteScript terminal. Runnable files have a 1 MB limit.
 - Lite Apps includes runnable JavaScript and HTML demos. Heroes III has a dedicated browser engine described below. Windows EXE/MSI files and Steam games can be stored and downloaded. General native execution requires a compatible remote Windows host.
