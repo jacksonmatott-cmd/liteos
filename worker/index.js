@@ -1,10 +1,11 @@
 import {api} from './api.js';
-import {HttpError,programPolicy,sandboxPolicy} from './core.js';
+import {ARCLINK_FRAME_ANCESTOR,HttpError,programPolicy,sandboxPolicy} from './core.js';
 import {gameRuntime,engineSource} from './game-runtime.js';
 // The build replaces this declaration with the project's static asset bytes.
 const ASSETS = {};
 const SECURITY={'X-Content-Type-Options':'nosniff','Referrer-Policy':'strict-origin-when-cross-origin','Permissions-Policy':'camera=(), microphone=(), geolocation=()','X-Frame-Options':'SAMEORIGIN','Content-Security-Policy':"default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; font-src 'self'; media-src 'self' blob:; frame-src 'self' https: blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'"};
 const GAME_CSP="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; connect-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; media-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'";
+const EMBED_PATH='/arclink-embed';
 const RUNNER_POLICIES={'/sandbox.html':sandboxPolicy(),'/program.html':programPolicy()};
 export default {async fetch(request,env,ctx){const p=new URL(request.url).pathname;let response;try{
  if(!['GET','HEAD'].includes(request.method)&&!p.startsWith('/api/'))throw new HttpError(405,'Method not allowed.');
@@ -12,10 +13,15 @@ export default {async fetch(request,env,ctx){const p=new URL(request.url).pathna
  else if(p.startsWith('/runtimes/sources/'))response=await engineSource(request,env,ctx);
  else if(p.startsWith('/api/'))response=await api(request,env,ctx);
  else if(p.startsWith('/runtimes/heroes3/'))response=await gameRuntime(request,env,ctx);
- else{const route=p==='/'||p==='/game-mode'?'/index.html':p==='/heroes3/'?'/heroes3/index.html':p,asset=ASSETS[route];const policy=Object.hasOwn(RUNNER_POLICIES,route)?RUNNER_POLICIES[route]:null;response=asset?assetResponse(request,asset,policy?{'Content-Security-Policy':policy,'Cross-Origin-Resource-Policy':'same-origin'}:{}):new Response('Not found',{status:404,headers:{'Cache-Control':'no-store'}});}
+ else{const route=p==='/'||p==='/game-mode'||p===EMBED_PATH?'/index.html':p==='/heroes3/'?'/heroes3/index.html':p,asset=ASSETS[route];const policy=Object.hasOwn(RUNNER_POLICIES,route)?RUNNER_POLICIES[route]:null;response=asset?assetResponse(request,asset,policy?{'Content-Security-Policy':policy,'Cross-Origin-Resource-Policy':'same-origin'}:{}):new Response('Not found',{status:404,headers:{'Cache-Control':'no-store'}});}
 
  }catch(e){if(!(e instanceof HttpError))console.error('LiteOS request failed',e.message);response=Response.json({error:e instanceof HttpError?e.message:'LiteOS could not complete this request. Please retry.'},{status:e.status||500,headers:{'Cache-Control':'no-store'}});}
  const headers=new Headers(response.headers);for(const[k,v]of Object.entries(SECURITY))if(!headers.has(k))headers.set(k,v);
+ if(p===EMBED_PATH&&response.ok){
+  headers.set('Content-Security-Policy',SECURITY['Content-Security-Policy'].replace("frame-ancestors 'self'",'frame-ancestors '+ARCLINK_FRAME_ANCESTOR));
+  headers.delete('X-Frame-Options');
+ }
+ if(Object.hasOwn(RUNNER_POLICIES,p))headers.delete('X-Frame-Options');
  if(p==='/game-mode'||p.startsWith('/heroes3/')||p.startsWith('/runtimes/heroes3/')||p==='/api/runtime/heroes3/vcmiclient.js'){headers.set('Cross-Origin-Opener-Policy','same-origin');headers.set('Cross-Origin-Embedder-Policy','require-corp');headers.set('Cross-Origin-Resource-Policy','same-origin');}
  if(p.startsWith('/heroes3/')||p.startsWith('/runtimes/heroes3/')||p==='/api/runtime/heroes3/vcmiclient.js')headers.set('Content-Security-Policy',GAME_CSP);
  if(p==='/downloads/LiteOS-Browser-Companion.zip')headers.set('Content-Disposition','attachment; filename="LiteOS-Browser-Companion.zip"');

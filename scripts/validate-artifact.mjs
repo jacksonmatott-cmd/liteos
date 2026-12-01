@@ -51,6 +51,15 @@ assert.ok(!/script-src[^;]*'unsafe-inline'/.test(desktopCSP));
 assert.match(desktopCSP,/frame-src 'self' https: blob:/);
 console.log('App sandbox and desktop script policies are isolated');
 
+const embeddedDesktop=await workerModule.default.fetch(new Request('https://liteos.test/arclink-embed'),{},{});
+assert.equal(embeddedDesktop.status,200);
+assert.match(embeddedDesktop.headers.get('content-security-policy'),/frame-ancestors https:\/\/redmontarchives\.com$/);
+assert.equal(embeddedDesktop.headers.get('x-frame-options'),null);
+assert.match(await embeddedDesktop.text(),/<title>LiteOS/);
+assert.match(programCSP,/frame-ancestors 'self' https:\/\/redmontarchives\.com;/);
+assert.equal(desktopResponse.headers.get('x-frame-options'),'SAMEORIGIN');
+console.log('ArcLink can frame the desktop and local sandbox programs.');
+
 const gameResponse=await workerModule.default.fetch(new Request('https://liteos.test/game-mode'),{},{});const libraryResponse=await workerModule.default.fetch(new Request('https://liteos.test/heroes3/'),{},{});assert.equal(gameResponse.status,200);assert.equal(libraryResponse.status,200);assert.equal(gameResponse.headers.get('cross-origin-opener-policy'),'same-origin');assert.equal(gameResponse.headers.get('cross-origin-embedder-policy'),'require-corp');assert.equal(desktopResponse.headers.get('cross-origin-embedder-policy'),null);assert.match(libraryResponse.headers.get('content-security-policy'),/wasm-unsafe-eval/);console.log('Game workspace isolation is separate from normal web browsing.');
 
 const gameAssetRequests=[];const runtimeEnv={GAME_ASSETS:{fetch:async request=>{gameAssetRequests.push(request.url);return new Response('/* pinned upstream script */');}}};
