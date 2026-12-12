@@ -1,4 +1,4 @@
-import {addBrowserEntry,browserState,companionAddress,embedIssue,webAddress,webDestination} from './web-browser.js';
+import {addBrowserEntry,browserState,companionAddress,embedIssue,externalAddress,webAddress,webDestination} from './web-browser.js';
 import {isWorkerProgram,MAX_PROGRAM_BYTES,programKind,PROGRAM_DEMO} from './programs.js';
 import {explorerView,explorerTabs,transfersView} from './explorer.js';
 import {planUpload,transferFile,navigateFolder,folderLabel} from './file-system.js';
@@ -91,10 +91,11 @@ function browserHTML(w) {
    <button class="button" type="submit">Play</button>
   </form>
   <button class="text-button" data-action="youtube-example">Try a sample video</button>
- </section></div>`:`<iframe class="browser-frame" title="${H(title)}" src="${H(entry.url)}" sandbox="allow-scripts allow-same-origin allow-forms allow-downloads" referrerpolicy="${video?'strict-origin-when-cross-origin':'no-referrer'}" allow="${video?'encrypted-media; picture-in-picture; ':''}fullscreen"></iframe>`}
+ </section></div>`:`<iframe data-browser-page class="browser-frame" title="${H(title)}" src="${H(entry.url)}" sandbox="allow-scripts allow-same-origin allow-forms allow-downloads" referrerpolicy="${video?'strict-origin-when-cross-origin':'no-referrer'}" allow="${video?'encrypted-media; picture-in-picture; ':''}fullscreen"></iframe>`}
  <footer class="browser-status">
-  <span>${I(google?'google':'browser')}${H(entry.label)}</span>
+  <span role="status">${issue||entry.type==='youtube'?H(entry.label):'Loading '+H(entry.label)+'…'}</span>
   <div class="browser-status-actions">
+   ${issue?'':`<a class="text-button" target="_blank" rel="noopener noreferrer" href="${H(externalAddress(entry))}">Open in new tab</a>`}
    <button class="text-button browser-full" data-action="browser-companion">Full browser</button>
    <button class="text-button" data-action="browser-paste">Paste link</button>
    <button class="text-button" data-action="browser-help">Site not loading?</button>
@@ -311,7 +312,7 @@ document.addEventListener('click',async e=>{if(e.detail>1&&e.target.closest('.de
  case'browser-companion':if(w&&requireFeature('allowExternalApps'))showBrowserCompanion(w);break;
  case'browser-embedded':delete w.data.companion;refreshBrowser(w);break;
  case'browser-paste':await pasteBrowserLink(w);break;
- case'browser-help':showModal(`<h2>Site not loading?</h2><p>If tapping a Google result has no effect, touch and hold it to copy its link. Use Paste link in Lite Browser, then choose Go.</p><p>Sites that block embedding can open with Full browser from a connected computer.</p><div class="form-actions">${btn('Done','modal-close')}</div>`,'browser-help');break;
+ case'browser-help':showModal(`<h2>Site not loading?</h2><p>Some sites forbid embedded views. LiteOS cannot reliably detect that or read links followed inside another site. Open in new tab uses the last address you submitted. Back and Forward follow your address bar history.</p><p>If tapping a Google result has no effect, touch and hold it to copy its link. Use Paste link in Lite Browser, then choose Go.</p><p>Sites that block embedding can open with Full browser from a connected computer.</p><div class="form-actions">${btn('Done','modal-close')}</div>`,'browser-help');break;
  case'desktop-mode':if(!S.wins.some(x=>['heroes3','litecraft'].includes(x.app)&&x.data.running))location.href='/';else toast('Save and close running games before leaving game mode.',true);break;
  case'external':external(el.dataset.url);break;
  case'install-web':{if(!requireFeature('allowExternalApps'))break;const [name,description,letter,url,mode='external']=webApps[Number(el.dataset.index)];const existing=S.files.find(f=>f.path==='/Home/Apps/'+name+'.liteapp'&&!f.trashed);if(existing){const manifest=JSON.parse(await readContent(existing));if(['embedded','native'].includes(mode)&&manifest.url===url&&manifest.mode==='external')await updateFile(existing,{content:JSON.stringify({...manifest,mode,...(mode==='native'?{app:'google'}:{})},null,2)});await openFile(S.files.find(f=>f.id===existing.id));break;}const installed=await createFile('/Home/Apps/'+name+'.liteapp',JSON.stringify({name,url,mode,...(mode==='native'?{app:'google'}:{})},null,2));if(['embedded','native'].includes(mode))await openFile(installed);toast(name+' added to L:/Home/Apps.');render();break;}
@@ -409,6 +410,24 @@ function syncViewport(){document.documentElement.style.setProperty('--lite-heigh
 async function boot(){await loadGuest();try{const lockData=sessionStorage.getItem('liteos.lock');if(lockData){const saved=JSON.parse(lockData),profiles=(await localGet('accounts-v2'))?.users||[];if(profiles.some(u=>u.username===saved.username)){S.lockUser=saved;S.lock=true;}else sessionStorage.removeItem('liteos.lock');}try{const d=await api('/me');S.user=d.user;S.pol=d.policies;S.prefs={...defaults,...d.user.preferences};S.guest=false;await refreshFiles();}catch{}}catch{}await loadWallpaper();if(location.pathname==='/game-mode')openApp('heroes3');else render();api('/status').then(status=>{S.status=status;render();});storageHealth(navigator.storage).then(health=>S.health=health);}
 boot().catch(e=>{console.error(e);$('#app').innerHTML='<div style="padding:35px;color:white"><h1>LiteOS</h1><p>'+H(storageMessage(e))+'</p><p>Try a regular browsing tab with storage enabled, or close other LiteOS tabs and retry.</p><a href="/" style="color:white">Reload LiteOS</a></div>';});
 function renderShell(markup){
+ updateShell(markup);
+ for(const frame of document.querySelectorAll('iframe[data-browser-page]:not([data-watched])')){
+  frame.dataset.watched='true';
+  const status=frame.parentElement.querySelector('[role="status"]');
+  const report=message=>{if(frame.isConnected)status.textContent=message;};
+  const timer=setTimeout(()=>report('Still waiting. Retry or open in a new tab.'),12000);
+  // A load event also fires for some blocked documents. Never infer success.
+  frame.addEventListener('load',()=>{
+   clearTimeout(timer);
+   report('Blank or refused? The site may block embedding.');
+  });
+  frame.addEventListener('error',()=>{
+   clearTimeout(timer);
+   report('Page unavailable. Check the address or retry.');
+  });
+ }
+}
+function updateShell(markup){
  const current=$('#desktop');if(!current){$('#app').innerHTML=markup;return;}
  const template=document.createElement('template');template.innerHTML=markup;const incoming=template.content.firstElementChild;
  const key=el=>el.dataset.win?'window:'+el.dataset.win:el.tagName+':'+el.classList.item(0);

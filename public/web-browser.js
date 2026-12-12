@@ -20,6 +20,10 @@ export function webAddress(value) {
   if (url.username || url.password) {
     throw Error('Remove the username or password from this address.');
   }
+  const host = url.hostname.replace(/\.$/, '');
+  if (!host.startsWith('[') && (host.length > 253 || host.split('.').some(
+    label => !/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/i.test(label)
+  ))) throw Error('Check the website name for missing or invalid characters.');
   return url;
 }
 
@@ -48,8 +52,18 @@ export function webDestination(value) {
   const input = String(value ?? '').trim();
   if (!input) return HOME;
   if (input.length > 4096) throw Error('Keep the address or search under 4,096 characters.');
-  const bare = !/\s/u.test(input) && BARE_HOST.test(input);
-  if (bare || URL_SCHEME.test(input) || input.startsWith('//')) {
+  const bare = BARE_HOST.test(input);
+  const explicit = URL_SCHEME.test(input) || input.startsWith('//');
+  const operator = /^(?:site|filetype|intitle|inurl|before|after|related|ext):/i.test(input);
+  // Catch malformed addresses before the search fallback.
+  if (/^(?:https?:)?\/\/(?:[/?#]|$)|^https?:(?!\/\/)|^:\/\//i.test(input) ||
+      ((explicit || bare) && /[\\\r\n\t]/.test(input)) ||
+      (!bare && !explicit && !operator && (/^[^\s/?#]+@[^\s/?#]+/.test(input) ||
+       /^(?:localhost|[^\s/?#]*\.[^\s/?#]*)(?:[/?#].*)?$/i.test(input) ||
+       /^[a-z][\w+.-]*:(?!\s)/i.test(input)))) {
+    throw Error('Check the address or enter a search phrase. Use https:// for websites.');
+  }
+  if (bare || explicit) {
     const local = /^(?:localhost|127\.0\.0\.1|\[::1\])(?::|[/?#]|$)/i.test(input);
     let url = webAddress(bare ? (local ? 'http://' : 'https://') + input : input.startsWith('//') ? 'https:' + input : input);
     if (GOOGLE_HOST.test(url.hostname) && !url.port && url.pathname === '/url') {
@@ -100,6 +114,11 @@ export function companionAddress(value, siteOrigin, entry) {
     throw new Error('Enter a separate companion address without credentials or URL parameters.');
   }
   if (!url.pathname.endsWith('/')) url.pathname += '/';
+  url.hash = new URLSearchParams({url: externalAddress(entry)}).toString();
+  return {url: url.href, host: url.hostname};
+}
+
+export function externalAddress(entry) {
   const page = new URL(entry.url);
   if (entry.type === 'home') page.href = GOOGLE;
   if (entry.type === 'search') {
@@ -112,8 +131,7 @@ export function companionAddress(value, siteOrigin, entry) {
     page.href = 'https://www.youtube.com/watch?v=' + video;
     if (start) page.searchParams.set('t', start);
   }
-  url.hash = new URLSearchParams({url: page.href}).toString();
-  return {url: url.href, host: url.hostname};
+  return page.href;
 }
 
 export function browserState(data) {

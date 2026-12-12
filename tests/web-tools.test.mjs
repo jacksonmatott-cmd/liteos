@@ -119,3 +119,19 @@ test('Full browser keeps the selected site and rejects unsafe or same-origin com
   assert.equal(target.searchParams.get('q'), 'hello world');
   assert.equal(target.searchParams.has('igu'), false);
 });
+
+test('malformed hosts, ports and credential-like input stay out of searches', () => {
+  for (const input of ['bad..test', 'site.test:xyz', 'example.org:65536', 'https:/example.org',
+    'https:///example.org', 'https://-bad.test', 'user:secret@example.org', 'custom:payload']) {
+    assert.throws(() => webDestination(input), undefined, input);
+  }
+  assert.equal(webDestination('example.org/a b').url, 'https://example.org/a%20b');
+  assert.equal(webDestination('node.js tutorials').type, 'search');
+});
+
+test('manual fallback uses normal watch and search links', async () => {
+  const {externalAddress} = await import('../public/web-browser.js');
+  assert.equal(externalAddress(webDestination('youtu.be/M7lc1UVf-VE?t=2m')),
+    'https://www.youtube.com/watch?v=M7lc1UVf-VE&t=120');
+  assert.equal(externalAddress(webDestination('cats & dogs')), 'https://www.google.com/search?q=cats+%26+dogs');
+});
