@@ -10,3 +10,4 @@ node_modules/
 *.zip
 
 .runtime-cache/
+litevm-data/

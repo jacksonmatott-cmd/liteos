@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>LiteVM console</title>
+  <link rel="stylesheet" href="./viewer.css">
+  <script type="module" src="./viewer.js"></script>
+</head>
+<body>
+  <main id="pair" class="center">
+    <form id="pair-form" class="card">
+      <h1>Connect to LiteVM</h1>
+      <p>Enter the pairing code displayed on the QEMU host.</p>
+      <label for="pair-code">Pairing code</label>
+      <input id="pair-code" type="password" maxlength="40" autocomplete="off" required>
+      <button id="pair-submit" type="submit" class="primary" disabled>Pair</button>
+    </form>
+  </main>
+  <main id="console" hidden>
+    <header class="toolbar">
+      <span id="power-state" role="status"></span>
+      <div class="actions">
+        <button id="zoom" type="button" aria-pressed="false" hidden>Zoom</button>
+        <button id="open-transfer" type="button" hidden>File transfer</button>
+        <button id="show-firmware" type="button" aria-controls="firmware" aria-expanded="false">BIOS &amp; boot</button>
+        <button id="disconnect" type="button">Disconnect</button>
+      </div>
+    </header>
+    <section id="firmware" class="drawer" aria-label="BIOS and boot" hidden>
+      <p id="hardware"></p>
+      <div id="firmware-keys" class="actions" hidden>
+        <button type="button" data-key="Escape" title="Open the UEFI boot manager or dismiss a firmware menu">Esc</button>
+        <button type="button" data-key="F2">F2</button>
+        <button type="button" data-key="F12">F12</button>
+        <button type="button" data-key="ArrowUp" aria-label="Up arrow">↑</button>
+        <button type="button" data-key="ArrowDown" aria-label="Down arrow">↓</button>
+        <button type="button" data-key="Enter">Enter</button>
+        <button type="button" id="restart">Reset guest</button>
+        <button type="button" id="shutdown">Shut down</button>
+      </div>
+    </section>
+    <section id="transfer" class="drawer" aria-label="Guest file transfer" hidden>
+      <button id="new-transfer" class="primary" type="button">Create one-time code</button>
+      <div id="transfer-code" hidden>
+        <p>Open the transfer address in the guest browser, then enter the code and select a file.</p>
+        <label for="send-url">Transfer address</label>
+        <input id="send-url" type="url" readonly>
+        <label for="send-code">One-time code</label>
+        <input id="send-code" readonly>
+        <small id="transfer-limit"></small>
+      </div>
+      <div id="staged" hidden>
+        <p id="staged-name"></p>
+        <label for="staged-hash">SHA-256</label>
+        <input id="staged-hash" readonly>
+        <div class="actions">
+          <button id="save-file" type="button" class="primary">Save to LiteOS</button>
+          <button id="discard-file" type="button">Discard</button>
+        </div>
+      </div>
+    </section>
+    <div class="workspace">
+      <section id="preflight" class="center">
+        <form id="prepare" class="card">
+          <h1>Start the virtual machine</h1>
+          <label for="boot-device">Boot device</label>
+          <select id="boot-device"><option value="disk">Virtual disk</option><option value="iso">Installer ISO</option></select>
+          <label for="vm-network">Network</label>
+          <select id="vm-network"><option value="offline">Offline</option><option value="internet">Internet (NAT)</option></select>
+          <p id="network-note">Offline keeps the guest disconnected.</p>
+          <button type="submit" class="primary">Prepare VM</button>
+        </form>
+      </section>
+      <section id="screen" aria-label="QEMU guest display" hidden></section>
+      <p id="display-error" class="overlay" hidden><span></span><button id="reopen-screen" type="button">Reconnect display</button></p>
+    </div>
+    <section id="boot-actions" class="toolbar" hidden>
+      <span>Open BIOS &amp; boot for firmware keys.</span>
+      <div class="actions"><button id="cancel-boot" type="button">Cancel</button><button id="boot" class="primary" type="button">Power on</button></div>
+    </section>
+    <form id="guest-keyboard" class="toolbar" aria-label="Type into the QEMU guest" hidden>
+      <input id="guest-text" aria-label="Text for guest" placeholder="Type into the guest" autocomplete="off" maxlength="400">
+      <button type="submit">Send</button>
+      <button type="button" data-key="Enter">Enter</button>
+    </form>
+  </main>
+  <p id="notice" role="status" aria-live="polite" hidden></p>
+  <dialog id="confirm-reset">
+    <form method="dialog">
+      <h1>Reset the guest?</h1>
+      <p>Save work in the guest before sending a hardware reset.</p>
+      <div class="actions"><button value="cancel">Cancel</button><button class="primary" value="reset">Reset guest</button></div>
+    </form>
+  </dialog>
+</body>
+</html>

@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Send a file to LiteVM</title>
+  <link rel="stylesheet" href="./viewer.css">
+  <script type="module" src="./send.js"></script>
+</head>
+<body>
+  <main class="center">
+    <form id="send-file" class="card" method="post">
+      <h1>Send a guest file</h1>
+      <p>Use the code from LiteVM’s File transfer panel. The paired viewer can inspect the file and choose to save it.</p>
+      <label for="send-code">One-time code</label>
+      <input id="send-code" type="password" maxlength="40" autocomplete="off" required>
+      <label for="guest-file">File</label>
+      <input id="guest-file" type="file" required>
+      <button type="submit" class="primary">Send to LiteVM</button>
+      <output id="send-result" role="status" aria-live="polite"></output>
+    </form>
+  </main>
+</body>
+</html>

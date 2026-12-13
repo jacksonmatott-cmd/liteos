@@ -15,5 +15,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm test
+      - run: npm ci --prefix qemu-companion --ignore-scripts
+      - run: node --test qemu-companion/tests/*.test.mjs
       - run: npm run build
       - run: npm run validate

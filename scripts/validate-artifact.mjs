@@ -76,27 +76,29 @@ for(const path of ['/oblivion/','/oblivion/index.html','/oblivion/runtime/boxedw
 assert.ok(!source.includes('BoxedWine'));
 assert.deepEqual((await readdir(resolve(projectRoot,'dist/client/runtimes'))).sort(),['heroes3','sources']);
 assert.deepEqual((await readdir(resolve(projectRoot,'dist/client/runtimes/sources'))).sort(),Object.keys(JSON.parse(await readFile(resolve(projectRoot,'source-archives.json'),'utf8'))).sort());
-for(const path of ['/desktop-ui.js','/desktop-state.js','/desktop.css','/web-tools.css','/web-browser.js','/programs.js']){
+for(const path of ['/desktop-ui.js','/desktop-state.js','/desktop.css','/web-tools.css','/web-browser.js','/programs.js','/qemu-workspace.js']){
  const response=await workerModule.default.fetch(new Request('https://liteos.test'+path),{},{});
  assert.equal(response.status,200);assert.ok((await response.text()).length>100);
 }
 assert.match(await desktopResponse.text(),/href="\/desktop.css"/);
 const status=await workerModule.default.fetch(new Request('https://liteos.test/api/status'),{},{});
-assert.equal((await status.json()).version,'1.0.0');
-const companion=await workerModule.default.fetch(new Request('https://liteos.test/downloads/LiteOS-Browser-Companion.zip'),{},{});
-assert.equal(companion.status,200);
-assert.equal(companion.headers.get('content-type'),'application/zip');
-assert.match(companion.headers.get('content-disposition'),/^attachment/);
-const companionEntries=await readZip(await companion.blob());
-const names=(await readdir(resolve(projectRoot,'companion'),{withFileTypes:true})).filter(entry=>entry.isFile()).map(entry=>entry.name).sort();
-assert.deepEqual(companionEntries.map(entry=>entry.path.split('/').at(-1)).sort(),names);
-for(const entry of companionEntries){
- const actual=new Uint8Array(await new Response(await entryStream(entry)).arrayBuffer());
- const expected=await readFile(resolve(projectRoot,'companion',entry.path.split('/').at(-1)));
- assert.equal(Buffer.compare(actual,expected),0);
- assert.equal((crc32(actual)^0xffffffff)>>>0,entry.crc);
+assert.equal((await status.json()).version,'1.1.0');
+for(const [directory,label] of [['companion','LiteOS-Browser-Companion'],['qemu-companion','LiteOS-QEMU-Companion']]){
+ const response=await workerModule.default.fetch(new Request(`https://liteos.test/downloads/${label}.zip`),{},{});
+ assert.equal(response.status,200);
+ assert.equal(response.headers.get('content-type'),'application/zip');
+ assert.match(response.headers.get('content-disposition'),/^attachment/);
+ const entries=await readZip(await response.blob());
+ const names=(await readdir(resolve(projectRoot,directory),{withFileTypes:true})).filter(entry=>entry.isFile()).map(entry=>entry.name).sort();
+ assert.deepEqual(entries.map(entry=>entry.path).sort(),names.map(name=>label+'/'+name));
+ for(const entry of entries){
+  const actual=new Uint8Array(await new Response(await entryStream(entry)).arrayBuffer());
+  const expected=await readFile(resolve(projectRoot,directory,entry.path.split('/').at(-1)));
+  assert.equal(Buffer.compare(actual,expected),0);
+  assert.equal((crc32(actual)^0xffffffff)>>>0,entry.crc);
+ }
 }
-console.log('Browser Companion download contains the exact launcher, viewer, and pinned package files.');
+console.log('Browser and QEMU Companion downloads contain the exact launcher, viewer, and pinned package files.');
 console.log('Modern desktop assets are included; removed game routes and binaries are absent.');
 
 for(const path of ['/litecraft/index.html','/litecraft/game.js','/litecraft/world.js','/litecraft/terrain.js','/litecraft/textures.js','/litecraft/software.js','/litecraft/vendor/three.module.js','/litecraft/vendor/three.core.js','/litecraft/textures/grass_top.png']){const r=await workerModule.default.fetch(new Request('https://liteos.test'+path),{},{});assert.equal(r.status,200);}

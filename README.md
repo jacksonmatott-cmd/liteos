@@ -1,4 +1,4 @@
-# LiteOS 1.0 — Ultimate
+# LiteOS 1.1 — Ultimate
 
 **A little lighter. A lot more you.**
 
@@ -6,6 +6,7 @@ LiteOS is a Windows-inspired browser desktop for computers, tablets, and phones.
 
 ## Included
 
+- **LiteVM** opens a local or remotely hosted QEMU guest inside LiteOS. Boot an owned installer ISO or a saved virtual disk, use the guest's actual BIOS or UEFI, and use Chrome, Steam, and program downloads inside the guest OS. Signed-in profiles can copy a selected guest download to their LiteOS Downloads after confirmation. [Set up the QEMU companion](qemu-companion/README.md).
 - Named virtual desktops with window moves in **Task View** (F9), a **Run** dialog for LiteOS paths and apps (Alt+Shift+R), right-click taskbar Jump Lists, half/quarter snap layouts, customizable Start pins, and notification center with Do not disturb.
 - Task Manager shows actual LiteOS windows and stored file sizes. Close actions keep document save prompts. Backgrounds, light/dark themes, reduced motion, transparency, and touch layouts remain customizable.
 - **Google and Lite Browser:** Search Google or enter a website address in the toolbar. To open a copied Google result, select **Paste link**, then **Go**. Enter **youtube.com** to open the video launcher, or paste a YouTube video link into the address bar to open the official player. Websites and video owners control whether they can be embedded. Google can request browser verification.

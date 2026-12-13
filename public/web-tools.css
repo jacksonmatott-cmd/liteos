@@ -184,3 +184,13 @@
 }
 .file-history-list span { min-width: 0; }
 .file-history-list small { display: block; padding-top: 2px; }
+
+.qemu-console { display:flex; flex-direction:column; height:100%; min-height:0; }
+.qemu-console iframe { flex:1; border:0; width:100%; min-height:0; background:#101521; }
+.qemu-setup { display:grid; align-content:start; gap:18px; padding:clamp(14px,3vw,28px); }
+.qemu-capabilities { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr)); gap:9px; }
+.qemu-capabilities > div { display:grid; gap:4px; padding:12px; border:1px solid var(--border); border-radius:10px; background:var(--surface); }
+.qemu-capabilities small { color:var(--muted); }
+.qemu-form { display:grid; gap:8px; margin-top:14px; }
+.qemu-form .form-error:empty { display:none; }
+.qemu-form > button { justify-self:start; }
