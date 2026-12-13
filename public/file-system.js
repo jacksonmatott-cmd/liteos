@@ -1,7 +1,8 @@
 import {devicePath} from './litefs-path.js';
+import {fileUsage} from './file-history.js';
 export const PROFILE_QUOTA=250*1048576;
 const error=message=>{throw Error(message);};
-const used=files=>files.reduce((n,f)=>n+(f.size||0),0);
+const used=fileUsage;
 export const safeFilename=value=>{const s=String(value||'Untitled').replace(/[\x00-\x1f\\/:*?"<>|]/g,'_').replace(/[ .]+$/,'').trim();return (s||'Untitled').slice(0,120);};
 export function fileMime(file){if(file.type)return file.type;const ext=String(file.name).split('.').at(-1).toLowerCase();return ({txt:'text/plain',md:'text/markdown',csv:'text/csv',json:'application/json',html:'text/html',htm:'text/html',png:'image/png',jpg:'image/jpeg',jpeg:'image/jpeg',webp:'image/webp',gif:'image/gif',svg:'image/svg+xml',pdf:'application/pdf',mp3:'audio/mpeg',wav:'audio/wav',mp4:'video/mp4',lite:'text/plain',litesheet:'application/json'})[ext]||'application/octet-stream';}
 function destination(files,path){if(path==='/Home')return path;path=devicePath(path);if(!files.some(f=>f.path===path&&f.kind==='folder'&&!f.trashed))error('The destination folder is unavailable.');return path;}
@@ -14,7 +15,7 @@ export function planUpload(existing,file,path='/Home/Downloads',relative='',{max
 }
 export function transferFile(existing,id,to,mode='copy'){
  if(!['copy','move'].includes(mode))error('Choose Copy or Cut.');to=destination(existing,to);const source=existing.find(f=>f.id===id&&!f.trashed);if(!source)error('The source file is unavailable.');if(source.kind==='folder'&&(to===source.path||to.startsWith(source.path+'/')))error('A folder cannot be placed inside itself.');const oldParent=source.path.slice(0,source.path.lastIndexOf('/'));if(mode==='move'&&oldParent===to)return {files:existing,file:source};
- const entries=existing.filter(f=>f.id===id||source.kind==='folder'&&f.path.startsWith(source.path+'/'));if(mode==='copy'&&used(existing)+used(entries)>PROFILE_QUOTA)error('This copy would exceed the 250 MB allowance.');const name=availableName(existing,to,source.name),next=devicePath(to+'/'+name),mapping=new Map(entries.map(f=>[f.id,{...f,id:mode==='copy'?crypto.randomUUID():f.id,path:next+f.path.slice(source.path.length),modified_at:Date.now()}]));for(const f of mapping.values()){devicePath(f.path);f.name=f.path.split('/').at(-1);}
+ const entries=existing.filter(f=>f.id===id||source.kind==='folder'&&f.path.startsWith(source.path+'/'));if(mode==='copy'&&used(existing)+entries.reduce((sum,file)=>sum+(file.size||0),0)>PROFILE_QUOTA)error('This copy would exceed the 250 MB allowance.');const name=availableName(existing,to,source.name),next=devicePath(to+'/'+name),mapping=new Map(entries.map(f=>[f.id,{...f,id:mode==='copy'?crypto.randomUUID():f.id,path:next+f.path.slice(source.path.length),modified_at:Date.now()}]));for(const f of mapping.values()){if(mode==='copy')delete f.versions;devicePath(f.path);f.name=f.path.split('/').at(-1);}
  const files=mode==='copy'?[...existing,...mapping.values()]:existing.map(f=>mapping.get(f.id)||f);return {files,file:mapping.get(id),from:source.path};
 }
 export function navigateFolder(data,path){data.history??=[data.path||'/Home'];data.historyIndex??=data.history.length-1;if(path!==data.history[data.historyIndex]){data.history=data.history.slice(0,data.historyIndex+1);data.history.push(path);data.historyIndex++;}Object.assign(data,{path,selected:null,filter:'',page:0,trash:false});if(data.tabs?.length)data.tabs[data.tabIndex||0]=path;return data;}

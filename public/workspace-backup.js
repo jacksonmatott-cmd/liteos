@@ -1,3 +1,4 @@
+import {fileUsage} from './file-history.js';
 import {normalizePinnedApps} from './desktop-state.js';
 import {devicePath} from './device-accounts.js';
 const text=new TextEncoder(),decode=new TextDecoder(),LIMIT=50*1048576;
@@ -53,7 +54,7 @@ export function mergeWorkspace(existing,restored) {
   if(parent!=='/Home'&&!files.some(f=>f.path===(mapped.get(parent)||parent)&&f.kind==='folder'))throw Error('The backup is missing a parent folder.');
   mapped.set(original,path);files.push({...source,id:crypto.randomUUID(),path,name:path.split('/').at(-1)});
  }
- if(files.reduce((n,f)=>n+(f.size||0),0)>250*1048576)throw Error('The restored workspace would exceed the 250 MB allowance.');
+ if(fileUsage(files)>250*1048576)throw Error('The restored workspace would exceed the 250 MB allowance.');
  const preferences={...restored.preferences};const wallpaper=files.find(f=>f.path===mapped.get(restored.wallpaperPath));if(wallpaper)preferences.wallpaperFile=wallpaper.id;else if(preferences.wallpaper==='custom')preferences.wallpaper='blue';
  return {files,preferences};
 }

@@ -7,13 +7,18 @@ export function programKind(name) {
     case 'htm': return 'html';
     case 'js': return 'javascript';
     case 'mjs': return 'module';
+    case 'wasm': return 'wasm';
     case 'lite': return 'litescript';
     default: return null;
   }
 }
 
 export function isWorkerProgram(kind) {
-  return kind === 'javascript' || kind === 'module';
+  return kind === 'javascript' || kind === 'module' || kind === 'wasm';
+}
+
+export function isAppFile(name) {
+  return Boolean(programKind(name) || /\.liteapp$/i.test(name));
 }
 
 export const PROGRAM_DEMO = `const names = ['Avery', 'Jordan', 'Morgan'];

@@ -53,8 +53,49 @@
     if (message) append(message, 'error');
   }
 
+  async function runWasm(source, report) {
+    const bytes = new Uint8Array(source);
+    let at = 8;
+    function uint(end) {
+      let result = 0;
+      for (let shift = 0; shift < 35 && at < end; shift += 7) {
+        const byte = bytes[at++];
+        result += (byte & 127) * 2 ** shift;
+        if (byte < 128 && result <= 0xffffffff) return result;
+      }
+      throw Error('Invalid WebAssembly section length.');
+    }
+    while (at < bytes.length) {
+      const section = bytes[at++];
+      const length = uint(bytes.length);
+      const end = at + length;
+      if (end > bytes.length) throw Error('Invalid WebAssembly section.');
+      if (section === 4 || section === 5) {
+        const count = uint(end);
+        if (count > 1) throw Error('Use a module with one memory and one table at most.');
+        if (count) {
+          if (section === 4 && ![0x70, 0x6f].includes(bytes[at++])) throw Error('Unsupported WebAssembly table.');
+          const flags = uint(end), minimum = uint(end);
+          if (flags !== 1) throw Error('Memory and tables need explicit bounds.');
+          const maximum = uint(end);
+          if (minimum > maximum || maximum > (section === 4 ? 4096 : 256)) {
+            throw Error('The module exceeds the LiteOS memory or table limit.');
+          }
+        }
+      }
+      at = end;
+    }
+    const module = await WebAssembly.compile(source);
+    if (WebAssembly.Module.imports(module).length) throw Error('Choose a standalone module with no host imports.');
+    const {exports} = await WebAssembly.instantiate(module, {});
+    const entry = ['run', 'main', '_start'].find(name => typeof exports[name] === 'function' && exports[name].length === 0);
+    if (!entry) throw Error('Export run, main, or _start with zero parameters.');
+    const result = exports[entry]();
+    report({type:'line', level:'info', text:result === undefined ? entry+'() completed.' : entry+'() returned '+String(result).slice(0,1500)});
+  }
+
   function workerSource(url, kind) {
-    return `self.addEventListener('message', async ({ports: [port]}) => {
+    return `self.addEventListener('message', async ({ports: [port],data:program}) => {
       const report = port.postMessage.bind(port);
       const serialize = JSON.stringify.bind(JSON);
       const stringify = String;
@@ -77,7 +118,9 @@
         };
       }
       try {
-        ${kind === 'module' ? 'await import(' + JSON.stringify(url) + ');' : 'importScripts(' + JSON.stringify(url) + ');'}
+        ${kind === 'wasm' ? 'await (' + runWasm.toString() + ')(program, report);'
+          : kind === 'module' ? 'await import(' + JSON.stringify(url) + ');'
+          : 'importScripts(' + JSON.stringify(url) + ');'}
         await new Promise(resolve => nextTask(resolve, 0));
         report({type: 'done'});
       } catch (error) {
@@ -89,10 +132,13 @@
   function launch(event) {
     const data = event.data;
     if (event.source !== parent || event.origin !== origin || data?.type !== 'liteos:run-program' || data.token !== token) return;
-    if (!['javascript', 'module'].includes(data.kind) || typeof data.source !== 'string' || data.source.length > 1048576) return;
+    const wasm = data.kind === 'wasm';
+    if (wasm ? !(data.source instanceof ArrayBuffer) || data.source.byteLength > 1048576
+      : !['javascript', 'module'].includes(data.kind) || typeof data.source !== 'string' || data.source.length > 1048576) return;
     removeEventListener('message', launch);
     try {
-      sourceUrl = URL.createObjectURL(new Blob([data.source], {type: 'text/javascript'}));
+      if (wasm) document.querySelector('header strong').textContent = 'WebAssembly console';
+      else sourceUrl = URL.createObjectURL(new Blob([data.source], {type: 'text/javascript'}));
       runnerUrl = URL.createObjectURL(new Blob([workerSource(sourceUrl, data.kind)], {type: 'text/javascript'}));
       worker = new Worker(runnerUrl);
       const channel = new MessageChannel();
@@ -105,7 +151,7 @@
       };
       worker.addEventListener('error', ({message}) => finish('Error', message || 'The browser could not start this script.'));
       timer = setTimeout(() => finish('Timed out', 'The program took longer than 10 seconds.'), 10000);
-      worker.postMessage(null, [channel.port2]);
+      worker.postMessage(wasm ? data.source : null, wasm ? [channel.port2,data.source] : [channel.port2]);
     } catch (error) {
       finish('Error', error.message);
     }

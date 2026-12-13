@@ -5,7 +5,7 @@ import {createHash} from 'node:crypto';
 import {crc32,zipStored} from '../public/heroes3/zip.js';
 const root=process.cwd(),assets={};
 const types={'.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.js':'application/javascript; charset=utf-8','.svg':'image/svg+xml','.png':'image/png','.webp':'image/webp','.json':'application/json','.webmanifest':'application/manifest+json','.txt':'text/plain; charset=utf-8'};
-const companionFiles=['README.md','Start-LiteBrowser.cmd','package.json','package-lock.json','browser.mjs','server.mjs','viewer.html','viewer.js','viewer.css'];
+const companionFiles=['README.md','Start-LiteBrowser.cmd','package.json','package-lock.json','browser.mjs','downloads.mjs','server.mjs','viewer.html','viewer.js','viewer.css'];
 const companionRecords=await Promise.all(companionFiles.map(async name=>{
  const bytes=await readFile(path.join(root,'companion',name));
  return {path:'LiteOS-Browser-Companion/'+name,file:new Blob([bytes]),crc:(crc32(bytes)^0xffffffff)>>>0};

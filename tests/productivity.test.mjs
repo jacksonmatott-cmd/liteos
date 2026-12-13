@@ -19,5 +19,5 @@ test('document preview formats text while escaping executable markup',()=>{
   const escape=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');const html=markdownHTML('# Hello\n\n**Bold** and _italic_\n- <img src=x onerror=alert(1)>',escape);assert.match(html,/<h1>Hello<\/h1>/);assert.match(html,/<strong>Bold<\/strong>/);assert.match(html,/<em>italic<\/em>/);assert.ok(!html.includes('<img'));assert.match(html,/&lt;img/);
 });
 test('HTML apps have an opaque sandbox, no network connection permission, and a separate script policy',()=>{
-  const policy=sandboxPolicy('https://liteos.test');assert.match(policy,/sandbox allow-scripts allow-downloads/);assert.ok(!policy.includes('allow-same-origin'));assert.match(policy,/connect-src 'none'/);assert.match(policy,/form-action 'none'/);assert.match(policy,/script-src 'unsafe-inline'/);
+  const policy=sandboxPolicy('https://liteos.test');assert.match(policy,/sandbox allow-scripts$/);assert.ok(!policy.includes('allow-same-origin'));assert.match(policy,/connect-src 'none'/);assert.match(policy,/form-action 'none'/);assert.match(policy,/script-src 'unsafe-inline'/);
 });

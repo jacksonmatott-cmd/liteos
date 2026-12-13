@@ -1,3 +1,5 @@
+import {createDownloads,downloadLimit} from './downloads.mjs';
+
 export function webURL(value) {
   if (typeof value !== 'string' || !value.trim() || value.length > 4096) {
     throw new Error('Enter a website or search.');
@@ -27,7 +29,7 @@ export function viewportSize(width, height) {
   return {width: clamp(width, 280, 1600), height: clamp(height, 220, 1080)};
 }
 
-export async function openBrowser({channel, executablePath, headless = false, viewport}) {
+export async function openBrowser({channel, executablePath, headless = false, viewport, maxDownloadBytes = 0}) {
   const {chromium} = await import('playwright-core');
   const browser = await chromium.launch({
     ...(executablePath ? {executablePath} : {channel}),
@@ -36,8 +38,11 @@ export async function openBrowser({channel, executablePath, headless = false, vi
     timeout: 12000,
   });
   try {
-    const context = await browser.newContext({viewport, acceptDownloads: false});
+    const limit = downloadLimit(maxDownloadBytes);
+    const downloads = createDownloads(limit);
+    const context = await browser.newContext({viewport, acceptDownloads: limit > 0});
     const first = await context.newPage();
+    first.on('download', downloads.add);
     let active = first;
     let size = viewport;
     let sequence = 0;
@@ -72,6 +77,7 @@ export async function openBrowser({channel, executablePath, headless = false, vi
     }
 
     function showPopup(page) {
+      page.on('download', downloads.add);
       if (context.pages().length > 5) {
         void page.close().catch(() => {});
         return;
@@ -93,7 +99,12 @@ export async function openBrowser({channel, executablePath, headless = false, vi
       const page = active;
       switch (action.type) {
         case 'navigate':
-          await page.goto(webURL(action.url), {waitUntil: 'commit', timeout: 12000});
+          try {
+            await page.goto(webURL(action.url), {waitUntil: 'commit', timeout: 12000});
+          } catch (error) {
+            if (!error.message.startsWith('page.goto: Download is starting')) throw error;
+            if (!limit) throw new Error('Sign in to LiteOS and allow imports to save browser downloads.');
+          }
           break;
         case 'reload':
           await page.reload({waitUntil: 'commit', timeout: 12000});
@@ -145,13 +156,15 @@ export async function openBrowser({channel, executablePath, headless = false, vi
         width: size.width,
         height: size.height,
         url: /^https?:\/\//.test(active.url()) ? active.url() : '',
+        downloads: downloads.state(),
       }),
+      downloads,
       run(action) {
         const pending = queue.then(() => command(action));
         queue = pending.catch(() => {});
         return pending;
       },
-      close() { clearInterval(timer); return browser.close(); },
+      close() { clearInterval(timer); downloads.close(); return browser.close(); },
     };
   } catch (error) {
     await browser.close().catch(() => {});

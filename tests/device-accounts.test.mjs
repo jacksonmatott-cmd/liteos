@@ -85,3 +85,46 @@ test('policy updates reject inherited object keys and feature checks reject unkn
 });
 
 test('profile uploads persist binary content, support folder paths and enforce expected identity',async()=>{const e=environment(),registered=await register(e);const form=new FormData();form.append('file',new File(['actual file bytes'],'uploaded.txt'));form.append('destination','/Home/Documents');form.append('relative','Folder/uploaded.txt');const result=await e.api.request('/files/upload',{method:'POST',body:form,expectedUser:registered.user.id});const records=(await e.call('/files',{},'GET')).files;assert.equal(await records.find(f=>f.id===result.file.id).blob.text(),'actual file bytes');assert.equal(result.file.path,'/Home/Documents/Folder/uploaded.txt');await assert.rejects(e.api.request('/files/upload',{method:'POST',body:form,expectedUser:'wrong-profile'}),/profile changed/);const copy=await e.call('/files/'+result.file.id+'/transfer',{destination:'/Home/Documents',mode:'copy'});assert.equal(copy.file.path,'/Home/Documents/uploaded.txt');});
+
+test('installing an app copies only a supported file into the signed-in profile', async () => {
+ const e=environment();
+ await assert.rejects(e.call('/apps/install',{id:'missing'}),/Sign in/);
+ const {user}=await register(e);
+ await e.call('/files',{path:'/Home/Apps',kind:'folder'});
+ await e.call('/files',{path:'/Home/Downloads',kind:'folder'});
+ async function download(name,bytes){
+  const form=new FormData();
+  form.append('file',new File([bytes],name));
+  form.append('destination','/Home/Downloads');
+  return (await e.api.request('/files/upload',{method:'POST',body:form,expectedUser:user.id})).file;
+ }
+ const source=await download('counter.wasm',new Uint8Array([0,97,115,109,1,0,0,0]));
+ const native=await download('setup.exe',new Uint8Array([77,90]));
+ await assert.rejects(e.call('/apps/install',{id:native.id}),/supported LiteOS app/);
+ const {file}=await e.call('/apps/install',{id:source.id});
+ assert.equal(file.path,'/Home/Apps/counter.wasm');
+ assert.deepEqual((await e.call('/apps/install',{id:file.id})).file,file);
+ const records=(await e.call('/files',null,'GET')).files;
+ assert.equal(records.find(f=>f.id===source.id).path,'/Home/Downloads/counter.wasm');
+ assert.deepEqual(new Uint8Array(await records.find(f=>f.id===file.id).blob.arrayBuffer()),new Uint8Array([0,97,115,109,1,0,0,0]));
+});
+
+test('file history is bounded and restoring a version leaves the latest file intact', async () => {
+ const e=environment();
+ await register(e);
+ const file=(await e.call('/files',null,'GET')).files.find(f=>f.name==='hello.txt');
+ for(let index=0;index<7;index++){
+  e.advance(1000);
+  await e.call('/files/'+file.id,{content:'Edit '+index},'PATCH');
+ }
+ const route='/files/'+file.id+'/versions';
+ const {versions}=await e.call(route,null,'GET');
+ assert.equal(versions.length,5);
+ assert.ok(!('content' in versions[0]));
+ const restored=(await e.call(route+'/'+versions.at(-1).id)).file;
+ assert.equal(restored.path,'/Home/Documents/hello (restored).txt');
+ const records=(await e.call('/files',null,'GET')).files;
+ assert.equal(records.find(f=>f.id===file.id).content,'Edit 6');
+ assert.equal(records.find(f=>f.id===file.id).versionCount,5);
+ assert.equal(await records.find(f=>f.id===restored.id).blob.text(),'Edit 1');
+});

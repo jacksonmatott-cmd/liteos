@@ -1,7 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {mkdtemp,rm,writeFile} from 'node:fs/promises';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
 import {startCompanion} from '../companion/server.mjs';
 import {webURL} from '../companion/browser.mjs';
+import {createDownloads} from '../companion/downloads.mjs';
 
 test('the companion requires pairing and accepts controls only inside one authenticated session', async () => {
   const controls = [];
@@ -51,4 +55,34 @@ test('the remote address bar accepts web addresses and uses genuine Google searc
   assert.equal(new URL(webURL('test query')).searchParams.get('q'),'test query');
   assert.throws(()=>webURL('file:///test.txt'));
   assert.throws(()=>webURL('https://user:secret@example.org'));
+});
+
+test('only signed-in downloads within the session limit are staged and removable', async t => {
+  const folder=await mkdtemp(join(tmpdir(),'liteos-download-'));
+  t.after(()=>rm(folder,{recursive:true,force:true}));
+  async function fixture(name,bytes){
+    const path=join(folder,name);
+    await writeFile(path,bytes);
+    const state={canceled:false,deleted:false};
+    return {state,suggestedFilename:()=>name,path:async()=>path,
+      cancel:async()=>{state.canceled=true;},delete:async()=>{state.deleted=true;await rm(path);}};
+  }
+  const guest=createDownloads(0);
+  const guestFile=await fixture('guest.bin','guest');
+  await guest.add(guestFile);
+  assert.equal(guestFile.state.canceled,true);
+  assert.equal(guest.state().files.length,0);
+  const downloads=createDownloads(8);
+  const oversize=await fixture('large.bin','more than eight bytes');
+  await downloads.add(oversize);
+  assert.equal(oversize.state.deleted,true);
+  assert.match(downloads.state().notice,/size limit/);
+  const file=await fixture('binary.bin',Buffer.from([0,255,1]));
+  await downloads.add(file);
+  const [staged]=downloads.state().files;
+  assert.deepEqual({...staged,id:undefined},{id:undefined,name:'binary.bin',size:3,status:'ready'});
+  assert.deepEqual(await downloads.get(staged.id),Buffer.from([0,255,1]));
+  assert.equal(await downloads.drop(staged.id),true);
+  assert.equal(await downloads.get(staged.id),null);
+  assert.equal(file.state.deleted,true);
 });

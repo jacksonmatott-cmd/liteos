@@ -14,6 +14,10 @@ if not exist "node_modules\playwright-core\package.json" (
     exit /b 1
   )
 )
-node server.mjs %*
+if "%~1"=="" (
+  node server.mjs --tunnel
+) else (
+  node server.mjs %*
+)
 if errorlevel 1 pause
 popd

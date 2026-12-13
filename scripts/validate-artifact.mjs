@@ -37,7 +37,7 @@ assert.equal(desktopResponse.status, 200);
 const sandboxCSP = sandboxResponse.headers.get('content-security-policy');
 const programCSP = programResponse.headers.get('content-security-policy');
 const desktopCSP = desktopResponse.headers.get('content-security-policy');
-assert.match(sandboxCSP, /sandbox allow-scripts allow-downloads/);
+assert.match(sandboxCSP, /sandbox allow-scripts$/);
 assert.match(sandboxCSP, /connect-src 'none'/);
 assert.ok(!sandboxCSP.includes('allow-same-origin'));
 assert.match(sandboxCSP, /script-src 'unsafe-inline'/);
@@ -82,7 +82,7 @@ for(const path of ['/desktop-ui.js','/desktop-state.js','/desktop.css','/web-too
 }
 assert.match(await desktopResponse.text(),/href="\/desktop.css"/);
 const status=await workerModule.default.fetch(new Request('https://liteos.test/api/status'),{},{});
-assert.equal((await status.json()).version,'0.12.0');
+assert.equal((await status.json()).version,'1.0.0');
 const companion=await workerModule.default.fetch(new Request('https://liteos.test/downloads/LiteOS-Browser-Companion.zip'),{},{});
 assert.equal(companion.status,200);
 assert.equal(companion.headers.get('content-type'),'application/zip');

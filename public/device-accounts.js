@@ -1,5 +1,7 @@
 import {devicePath} from './litefs-path.js';
-import {planUpload,transferFile} from './file-system.js';
+import {planUpload,PROFILE_QUOTA,transferFile} from './file-system.js';
+import {isAppFile,MAX_PROGRAM_BYTES} from './programs.js';
+import {fileUsage,preserveVersion,restoredName,visibleFile} from './file-history.js';
 // Profiles live only in this browser. No hosted database or object store is used.
 // These controls protect the LiteOS interface, not a device from its administrator.
 const encode = new TextEncoder();
@@ -123,7 +125,7 @@ export class DeviceAccounts {
     }
     const files=await this.get('profile:'+u.id) || [];
     const persist=async () => { await this.set('profile:'+u.id,files); await save(); return {ok:true}; };
-    const quota=(incoming,replaced=0) => { if(files.reduce((sum,f)=>sum+(f.size || 0),0)-replaced+incoming>250*1048576) fail('This profile has reached its 250 MB allowance.',413); };
+    const quota=(incoming,replaced=0) => { if(fileUsage(files)-replaced+incoming>PROFILE_QUOTA) fail('This profile has reached its 250 MB allowance.',413); };
     const getFile = fileId => files.find(f=>f.id===fileId) || fail('File not found.',404);
     const add = (input,blob) => {
       const path=devicePath(input.path),parent=path.slice(0,path.lastIndexOf('/'));
@@ -143,8 +145,37 @@ export class DeviceAccounts {
       Object.assign(u.preferences,restored.preferences);log(u,'workspace.imported');await save();return {preferences:u.preferences};
     }
     if(path==='/files/upload'&&method==='POST'){policy(u,pol,'allowImports');const plan=planUpload(files,d.get('file'),d.get('destination'),d.get('relative')||'',{maxBytes:pol.maxUploadMB*1048576});await this.set('profile:'+u.id,plan.files);log(u,'file.uploaded');await save();return {ok:true,file:{id:plan.file.id,path:plan.file.path,name:plan.file.name}};}
+    if(path==='/apps/install'&&method==='POST'){
+      policy(u,pol,'allowImports');
+      const source=getFile(d.id);
+      if(source.trashed||source.kind!=='file'||!isAppFile(source.name))fail('Choose a supported LiteOS app file.');
+      if(source.size>MAX_PROGRAM_BYTES)fail('Installable app files can be up to 1 MB.',413);
+      if(source.path.startsWith('/Home/Apps/'))return {file:{id:source.id,name:source.name,path:source.path}};
+      const installed=transferFile(files,source.id,'/Home/Apps','copy');
+      await this.set('profile:'+u.id,installed.files);
+      log(u,'app.installed');await save();
+      return {file:{id:installed.file.id,name:installed.file.name,path:installed.file.path}};
+    }
     if(path.startsWith('/files/')&&path.endsWith('/transfer')&&method==='POST'){const plan=transferFile(files,path.split('/')[2],d.destination,d.mode);await this.set('profile:'+u.id,plan.files);log(u,'file.'+(d.mode==='move'?'moved':'copied'));await save();return {ok:true,file:{id:plan.file.id,path:plan.file.path,name:plan.file.name},from:plan.from};}
-    if(path==='/files' && method==='GET') return {files};
+    if(path==='/files' && method==='GET') return {files:files.map(visibleFile)};
+    const versionsPath=/^\/files\/([a-f0-9-]+)\/versions(?:\/([a-f0-9-]+))?$/.exec(path);
+    if(versionsPath){
+      const source=getFile(versionsPath[1]);
+      if(source.kind!=='file'||source.trashed)fail('Restore the file from Recycle Bin to view its history.');
+      if(method==='GET'&&!versionsPath[2]){
+        return {versions:(source.versions||[]).map(({id,size,modified_at,saved_at})=>({id,size,modified_at,saved_at}))};
+      }
+      if(method==='POST'&&versionsPath[2]){
+        const version=source.versions?.find(item=>item.id===versionsPath[2]);
+        if(!version)fail('This file version is unavailable.',404);
+        const file=new File([version.blob||version.content||''],restoredName(source.name),{type:version.mime||'text/plain'});
+        const restored=planUpload(files,file,source.path.slice(0,source.path.lastIndexOf('/')));
+        await this.set('profile:'+u.id,restored.files);
+        log(u,'file.version-restored');await save();
+        return {file:{id:restored.file.id,name:restored.file.name,path:restored.file.path}};
+      }
+      fail('Choose a file version.',404);
+    }
     if(path==='/files' && method==='POST') { add(d); return persist(); }
     if(path==='/files/import' && method==='POST') {
       policy(u,pol,'allowImports'); const blob=d.get('file');
@@ -157,6 +188,7 @@ export class DeviceAccounts {
       if('content' in d) {
         const content=String(d.content);const size=encode.encode(content).length;
         if(size>1048576) fail('Text documents support up to 1 MB.',413);quota(size,f.size);
+        preserveVersion(files,f,content,time,PROFILE_QUOTA);
         Object.assign(f,{content,size,blob:null,mime:'text/plain'});
       }
       if('name' in d) {

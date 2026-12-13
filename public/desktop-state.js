@@ -1,4 +1,20 @@
 export const DEFAULT_START_PINS=Object.freeze(['files','browser','notes','write','sheets','photos','paint','calc','settings','assistant','apps','games']);
+export const FIRST_DESKTOP='desktop-main';
+export const DESKTOP_LIMIT=6;
+
+export function normalizeDesktops(raw) {
+ const cleaned=[];
+ for(const value of Array.isArray(raw)?raw:[]){
+  if(typeof value?.id!=='string'||!(/^(desktop-main|[0-9a-f-]{36})$/i.test(value.id))||cleaned.some(item=>item.id===value.id))continue;
+  cleaned.push({id:value.id,name:(typeof value.name==='string'?value.name.trim().slice(0,30):'')||'Desktop '+(cleaned.length+1)});
+ }
+ const first=cleaned.find(item=>item.id===FIRST_DESKTOP)||{id:FIRST_DESKTOP,name:'Desktop 1'};
+ return [first,...cleaned.filter(item=>item.id!==FIRST_DESKTOP)].slice(0,DESKTOP_LIMIT);
+}
+
+export function desktopWindows(state,id=state.desktopId||FIRST_DESKTOP) {
+ return state.wins.filter(win=>(win.desktop||FIRST_DESKTOP)===id);
+}
 const PINNABLE=new Set([...DEFAULT_START_PINS,'home','heroes3','store','terminal','security','remote','tasks','bin','google','litecraft']);
 export function normalizePinnedApps(value){
  if(!Array.isArray(value))return [...DEFAULT_START_PINS];

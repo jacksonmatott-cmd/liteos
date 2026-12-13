@@ -139,3 +139,48 @@
     min-height: 34px;
   }
 }
+
+.window.other-desktop { display: none !important; }
+.desktop-strip {
+  display: flex;
+  align-items: stretch;
+  flex-shrink: 0;
+  gap: 8px;
+  overflow-x: auto;
+  padding: 2px 2px 10px;
+}
+.desktop-chip {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  flex-shrink: 0;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: var(--surface);
+}
+.desktop-chip.selected { border-color: var(--accent); background: var(--accent-soft); }
+.desktop-chip > button:first-child {
+  display: grid;
+  text-align: left;
+  gap: 3px;
+  padding: 7px 9px;
+  background: transparent;
+  min-width: 92px;
+}
+.desktop-chip small { font-size: 11px; }
+.desktop-chip .icon-button { padding: 5px; }
+.new-desktop { white-space: nowrap; flex-shrink: 0; }
+.move-desktop { display: block; margin: 0 8px 8px; width: calc(100% - 16px); }
+.jump-list { max-height: min(350px, 70dvh); overflow: auto; }
+.jump-list strong, .jump-list > small { display: block; padding: 6px 9px; }
+.file-history-list { max-height: 50vh; overflow: auto; }
+.file-history-list > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  align-items: center;
+  padding: 9px 0;
+  border-top: 1px solid var(--border);
+}
+.file-history-list span { min-width: 0; }
+.file-history-list small { display: block; padding-top: 2px; }

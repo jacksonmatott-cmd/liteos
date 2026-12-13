@@ -5,6 +5,7 @@ import {spawn} from 'node:child_process';
 import {parseArgs} from 'node:util';
 import {pathToFileURL} from 'node:url';
 import {openBrowser, viewportSize} from './browser.mjs';
+import {downloadLimit} from './downloads.mjs';
 
 const LOCAL = /^(?:localhost|127\.0\.0\.1|\[::1\])$/i;
 const TUNNEL = /^[a-z0-9-]+\.trycloudflare\.com$/i;
@@ -55,10 +56,16 @@ async function body(request) {
 }
 
 export async function startCompanion({
-  site = DEFAULT_SITE, port = 8791, publicUrl, channel = 'msedge',
-  open = (viewport) => openBrowser({viewport, channel}),
+  site = DEFAULT_SITE, parent, port = 8791, publicUrl, channel = 'auto',
+  open = async (viewport,maxDownloadBytes) => {
+    const options={viewport,maxDownloadBytes};
+    if(channel!=='auto')return openBrowser({...options,channel});
+    try{return await openBrowser({...options,channel:'msedge'});}
+    catch{return openBrowser({...options,channel:'chrome'});}
+  },
 } = {}) {
   const siteOrigin = address(site).origin;
+  const parentOrigin = parent ? ' ' + address(parent).origin : '';
   const publicURL = publicUrl ? address(publicUrl) : null;
   const pairingCode = randomBytes(10).toString('hex');
   let active = null;
@@ -84,7 +91,7 @@ export async function startCompanion({
     response.setHeader('Referrer-Policy', 'no-referrer');
     response.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
     response.setHeader('Content-Security-Policy',
-      "default-src 'self'; img-src data:; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'self' " + siteOrigin);
+      "default-src 'self'; img-src data:; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'self' " + siteOrigin + parentOrigin);
     const send = (status, value) => {
       if (response.destroyed) return;
       response.writeHead(status, {'Content-Type': 'application/json; charset=utf-8'});
@@ -127,12 +134,12 @@ export async function startCompanion({
         const session = {token: randomBytes(32).toString('base64url'), seen: Date.now(), browser: null, pending: 0};
         active = session;
         try {
-          session.browser = await open(viewport);
+          session.browser = await open(viewport,downloadLimit(data.maxDownloadBytes));
           if (active !== session || response.destroyed) {
             await closeSession(session);
             return;
           }
-          send(200, {token: session.token});
+          send(200, {token: session.token, downloads: !!downloadLimit(data.maxDownloadBytes)});
         } catch {
           await closeSession(session);
           send(503, {error: 'Could not start the browser. Check that the selected Edge or Chrome is installed.'});
@@ -143,7 +150,9 @@ export async function startCompanion({
       const isFrame = url.pathname === '/api/frame' && request.method === 'GET';
       const isAction = url.pathname === '/api/action' && request.method === 'POST';
       const isDisconnect = url.pathname === '/api/disconnect' && request.method === 'POST';
-      if (!isFrame && !isAction && !isDisconnect) {
+      const downloadId = /^\/api\/downloads\/([a-f0-9-]{36})$/.exec(url.pathname)?.[1];
+      const isDownload = downloadId && ['GET','DELETE'].includes(request.method);
+      if (!isFrame && !isAction && !isDisconnect && !isDownload) {
         send(404, {error: 'This companion address is unavailable.'});
         return;
       }
@@ -159,6 +168,17 @@ export async function startCompanion({
       } else if (isDisconnect) {
         await closeSession(session);
         send(200, {});
+      } else if (isDownload) {
+        const downloads=session.browser.downloads;
+        if(request.method==='DELETE'){
+          if(!await downloads?.drop(downloadId))send(404,{error:'This download is unavailable.'});
+          else send(200,{ok:true});
+        }else{
+          const bytes=await downloads?.get(downloadId);
+          if(active!==session||!bytes){send(404,{error:'This download is unavailable.'});return;}
+          response.writeHead(200,{'Content-Type':'application/octet-stream','Content-Length':bytes.length});
+          response.end(bytes);
+        }
       } else {
         if (session.pending >= 8) {
           send(429, {error: 'The browser is busy. Try the action again.'});
@@ -205,15 +225,16 @@ export async function startCompanion({
 async function main() {
   const {values} = parseArgs({options: {
     site: {type: 'string', default: DEFAULT_SITE},
+    parent: {type: 'string'},
     port: {type: 'string', default: '8791'},
-    browser: {type: 'string', default: 'msedge'},
+    browser: {type: 'string', default: 'auto'},
     'public-url': {type: 'string'},
     tunnel: {type: 'boolean', default: false},
   }});
-  if (!['msedge', 'chrome'].includes(values.browser)) throw new Error('Choose --browser msedge or --browser chrome.');
+  if (!['msedge', 'chrome','auto'].includes(values.browser)) throw new Error('Choose --browser auto, msedge, or chrome.');
   const port = Number(values.port);
   if (!Number.isInteger(port) || port < 1024 || port > 65535) throw new Error('Choose a port from 1024 to 65535.');
-  const host = await startCompanion({site: values.site, port, channel: values.browser, publicUrl: values['public-url']});
+  const host = await startCompanion({site: values.site, parent:values.parent, port, channel: values.browser, publicUrl: values['public-url']});
   const local = 'http://127.0.0.1:' + host.port;
   console.log('LiteOS Browser Companion is running at ' + local);
   console.log('Pairing code: ' + host.pairingCode.match(/.{4}/g).join('-'));

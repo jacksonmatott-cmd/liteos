@@ -101,7 +101,7 @@ export function embedIssue(entry, origin, isolated = false) {
   return '';
 }
 
-export function companionAddress(value, siteOrigin, entry) {
+export function companionAddress(value, siteOrigin, entry, bridge = '') {
   let url;
   try { url = new URL(value.trim()); }
   catch { throw new Error('Enter the HTTPS address shown by the Browser Companion.'); }
@@ -114,8 +114,11 @@ export function companionAddress(value, siteOrigin, entry) {
     throw new Error('Enter a separate companion address without credentials or URL parameters.');
   }
   if (!url.pathname.endsWith('/')) url.pathname += '/';
-  url.hash = new URLSearchParams({url: externalAddress(entry)}).toString();
-  return {url: url.href, host: url.hostname};
+  const origin=url.origin, address=url.href;
+  const params=new URLSearchParams({url: externalAddress(entry)});
+  if(bridge){params.set('parent',siteOrigin);params.set('bridge',bridge);}
+  url.hash=params.toString();
+  return {url:url.href,host:url.hostname,origin,address,bridge};
 }
 
 export function externalAddress(entry) {
