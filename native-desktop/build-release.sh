@@ -61,9 +61,7 @@ rm -f "$project/build/export/rootfs.tar"
 
 # Install the actual bootloaders inside a disposable guest with a real virtual disk.
 sudo install -m 0755 "$here/finalize-guest.sh" "$root/.liteos-release-finalize"
-sed "s|grep -q 'init=/bin/bash'|grep -Fq 'init=/.liteos-release-finalize'|" \
-    "$project/source/build/finish-disk.sh" > "$work/finish-disk.sh"
-sudo install -m 0755 "$work/finish-disk.sh" "$root/.liteos-finish-disk"
+sudo install -m 0755 "$project/source/build/finish-disk.sh" "$root/.liteos-finish-disk"
 sudo umount "$root"
 sudo losetup --detach "$loop"
 loop=
