@@ -1,0 +1,45 @@
+name: Build the LiteOS Desktop 2.0 ZIP
+
+on:
+  push:
+    branches: [desktop-2.0-download]
+    paths:
+      - native-desktop/build-release.sh
+
+concurrency:
+  group: liteos-desktop-2-0-download
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Build and boot-test the VirtualBox image
+        run: bash native-desktop/build-release.sh
+
+      - name: Publish the verified ZIP
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag=liteos-desktop-2.0-zip
+          asset=native-desktop/output/LiteOS-Desktop-2.0-VirtualBox.zip
+          notes=$(mktemp)
+          cat > "$notes" <<'NOTES'
+          One ZIP containing the preinstalled LiteOS Desktop 2.0 virtual machine.
+          Extract it, open VirtualBox Manager, choose Add, and select LiteOS-Desktop-2.vbox.
+          The ZIP includes the tested virtual disk, setup instructions, and the LiteOS build source.
+          NOTES
+          gh release create "$tag" "$asset" --repo "$GITHUB_REPOSITORY" --target main --title "LiteOS Desktop 2.0 VirtualBox ZIP" --notes-file "$notes" --draft
+          release_size=$(gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[] | select(.name == "LiteOS-Desktop-2.0-VirtualBox.zip") | .size')
+          test "$release_size" = "$(stat -c %s "$asset")"
+          gh release edit "$tag" --repo "$GITHUB_REPOSITORY" --draft=false --latest=false
+          gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json assets,url
