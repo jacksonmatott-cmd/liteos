@@ -17,13 +17,15 @@ QEMU = [
     "-monitor", "none", "-nic", "user,model=e1000,ipv6=off",
     "-no-reboot", "-vga", "std",
 ]
+TERMINAL_CONTROL = re.compile(rb"\x1b\[[0-?]*[ -/]*[@-~]")
+ROOT_PROMPT = re.compile(rb"(?:^|[\r\n])(?:root@[^\r\n#]+|bash-[0-9.]+)# $")
 
 
 def finalize(disk, export):
     args = QEMU + [
         "-serial", "stdio", "-drive", f"if=virtio,format=raw,file={disk}",
         "-kernel", str(export / "vmlinuz"), "-initrd", str(export / "initrd.img"),
-        "-append", "root=/dev/vda3 rw init=/bin/bash console=ttyS0,115200",
+        "-append", "root=/dev/vda3 rw init=/bin/bash console=ttyS0,115200 TERM=dumb",
     ]
     with subprocess.Popen(args, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT) as guest:
         try:
@@ -41,7 +43,7 @@ def finalize(disk, export):
                     sys.stdout.buffer.write(block)
                     sys.stdout.buffer.flush()
                     seen = (seen + block)[-8192:]
-                    if not launched and re.search(rb"(?:^|[\r\n])(?:root@[^\r\n#]+|bash-[0-9.]+)# $", seen):
+                    if not launched and ROOT_PROMPT.search(TERMINAL_CONTROL.sub(b"", seen)):
                         guest.stdin.write(b"exec /bin/bash /.liteos-release-finalize\n")
                         guest.stdin.flush()
                         launched = True
