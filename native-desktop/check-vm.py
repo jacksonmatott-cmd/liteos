@@ -3,6 +3,7 @@
 import json
 import os
 from pathlib import Path
+import re
 import selectors
 import subprocess
 import sys
@@ -22,13 +23,14 @@ def finalize(disk, export):
     args = QEMU + [
         "-serial", "stdio", "-drive", f"if=virtio,format=raw,file={disk}",
         "-kernel", str(export / "vmlinuz"), "-initrd", str(export / "initrd.img"),
-        "-append", "root=/dev/vda3 rw init=/.liteos-release-finalize console=ttyS0,115200",
+        "-append", "root=/dev/vda3 rw init=/bin/bash console=ttyS0,115200",
     ]
-    with subprocess.Popen(args, stdout=subprocess.PIPE, stderr=subprocess.STDOUT) as guest:
+    with subprocess.Popen(args, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT) as guest:
         try:
             with selectors.DefaultSelector() as reader:
                 reader.register(guest.stdout, selectors.EVENT_READ)
                 seen = b""
+                launched = False
                 deadline = time.monotonic() + 240
                 while time.monotonic() < deadline:
                     if not reader.select(min(5, max(0, deadline - time.monotonic()))):
@@ -39,6 +41,12 @@ def finalize(disk, export):
                     sys.stdout.buffer.write(block)
                     sys.stdout.buffer.flush()
                     seen = (seen + block)[-8192:]
+                    if not launched and re.search(rb"(?:^|[\r\n])(?:root@[^\r\n#]+|bash-[0-9.]+)# $", seen):
+                        guest.stdin.write(b"exec /bin/bash /.liteos-release-finalize\n")
+                        guest.stdin.flush()
+                        launched = True
+                    if b"Kernel panic - not syncing" in seen or b"LITEOS_RELEASE_FINALIZE_FAILED" in seen:
+                        raise RuntimeError("The builder guest failed before installing the bootloader.")
                     if b"\nLITEOS_RELEASE_DISK_READY" in seen:
                         return
             raise RuntimeError("Guest bootloader installation did not finish.")
