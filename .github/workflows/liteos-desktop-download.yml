@@ -5,6 +5,8 @@ on:
     branches: [desktop-2.0-download]
     paths:
       - native-desktop/build-release.sh
+      - native-desktop/check-vm.py
+      - native-desktop/finalize-guest.sh
 
 concurrency:
   group: liteos-desktop-2-0-download
