@@ -14,7 +14,7 @@ trap cleanup EXIT
 
 sudo apt-get update
 sudo apt-get install -y --no-install-recommends debootstrap ca-certificates gnupg parted \
-    e2fsprogs dosfstools qemu-utils qemu-system-x86 seabios zip unzip
+    e2fsprogs dosfstools qemu-utils qemu-system-x86 seabios ovmf zip unzip
 
 archive="$work/LiteOS-Desktop-2.0-Source.zip"
 base64 --decode "$here/LiteOS-Desktop-2.0-Source.zip.base64" > "$archive"
@@ -59,28 +59,31 @@ sudo env PATH="$work/bin:/usr/sbin:/usr/bin:/sbin:/bin" \
 sudo bash "$project/source/build/configure-root.sh" "$project" "$root"
 rm -f "$project/build/export/rootfs.tar"
 
-# Install the actual bootloaders inside a disposable guest with a real virtual disk.
-sudo install -m 0755 "$here/finalize-guest.sh" "$root/.liteos-release-finalize"
-sudo install -m 0755 "$project/source/build/finish-disk.sh" "$root/.liteos-finish-disk"
+# Install GRUB on the exclusively allocated image while the root is mounted.
+sudo sync
+sudo bash "$here/finalize-guest.sh" "$project/source/build/finish-disk.sh" "$root" "$loop" "$work"
+firmware=$(sudo cat "$root/boot/liteos-release-firmware")
+sudo rm -f "$root/boot/liteos-release-firmware" "$root/boot/grub/device.map"
+sudo sync
 sudo umount "$root"
 sudo losetup --detach "$loop"
 loop=
-python3 "$here/check-vm.py" finalize "$raw" "$project/build/export"
 
 python3 "$project/source/tools/compact-disk.py" "$raw" "$work/compact.raw" /usr/sbin/e2image
 bundle="$work/package/LiteOS-Desktop-2"
 mkdir -p "$bundle/Source" "$here/output"
 qemu-img convert -f raw -O vdi "$work/compact.raw" "$bundle/LiteOS-Desktop-2.vdi"
 qemu-img check -f vdi "$bundle/LiteOS-Desktop-2.vdi"
-python3 "$here/check-vm.py" desktop "$bundle/LiteOS-Desktop-2.vdi"
-python3 - "$here/LiteOS-Desktop-2.vbox" "$bundle" <<'PYTHON'
+python3 "$here/check-vm.py" "$bundle/LiteOS-Desktop-2.vdi" "$firmware" "$work/tested-firmware"
+firmware=$(cat "$work/tested-firmware")
+python3 - "$here/LiteOS-Desktop-2.vbox" "$bundle" "$firmware" <<'PYTHON'
 from pathlib import Path
 from struct import unpack_from
 import sys
 from uuid import UUID
 from xml.etree import ElementTree
 
-template, bundle = (Path(value) for value in sys.argv[1:])
+template, bundle = (Path(value) for value in sys.argv[1:3])
 template_text = template.read_text()
 disk = ElementTree.fromstring(template_text).find(".//{*}HardDisk")
 assert disk is not None and disk.get("location") == "LiteOS-Desktop-2.vdi"
@@ -89,6 +92,8 @@ with (bundle / disk.get("location")).open("rb") as file:
 assert unpack_from("<I", header, 64)[0] == 0xBEDA107F
 identifier = str(UUID(bytes_le=header[392:408]))
 vm = template_text.replace(disk.get("uuid"), "{" + identifier + "}")
+if sys.argv[3] == "efi":
+    vm = vm.replace("<Firmware/>", '<Firmware type="EFI"/>')
 (bundle / "LiteOS-Desktop-2.vbox").write_text(vm)
 PYTHON
 cp "$archive" "$bundle/Source/"
