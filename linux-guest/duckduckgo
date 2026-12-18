@@ -2,6 +2,7 @@
 
 export HOME=/root
 export DISPLAY=:0
+stty -echo
 echo 'Browser ready.'
 while IFS= read -r line; do
     [ "$line" = start ] || continue
@@ -13,15 +14,19 @@ while IFS= read -r line; do
         esac
     done
     mkfontdir /usr/share/fonts/misc
-    openvt -f -s -c 1 -- /usr/libexec/Xorg :0 vt1 -noreset -nolisten tcp \
-        -config /etc/liteos-browser.conf -logfile /tmp/liteos-xorg.log
+    if [ ! -S /tmp/.X11-unix/X0 ]; then
+        openvt -f -s -c 1 -- /usr/libexec/Xorg :0 vt1 -noreset -nolisten tcp \
+            -config /etc/liteos-browser.conf -logfile /tmp/liteos-xorg.log
+    fi
     for i in 1 2 3 4 5 6 7 8; do
         [ -S /tmp/.X11-unix/X0 ] && break
         sleep 1
     done
     if [ -S /tmp/.X11-unix/X0 ]; then
         echo 'Opening DuckDuckGo Lite.'
-        /usr/bin/links -g -driver x -anonymous -ssl.certificates 2 'https://lite.duckduckgo.com/lite/'
+        size=$(cat /sys/class/graphics/fb0/virtual_size)
+        /usr/bin/links -g -driver x -mode "${size%,*}x${size#*,}" -html-user-font-size 21 \
+            -anonymous -ssl.certificates 2 'https://lite.duckduckgo.com/lite/'
     else
         echo 'Browser display failed to start.'
     fi

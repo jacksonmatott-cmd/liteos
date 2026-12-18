@@ -28,6 +28,7 @@ jobs:
       - run: npm ci
       - name: Assemble the signed Alpine packages
         run: |
+          mkdir -p "$RUNNER_TEMP/linux-guest"
           sudo bash scripts/build-linux-guest.sh "$RUNNER_TEMP/linux-guest"
           for name in seabios vgabios; do
             curl -fsSL --retry 3 "https://raw.githubusercontent.com/copy/v86/$V86_REVISION/bios/$name.bin" \

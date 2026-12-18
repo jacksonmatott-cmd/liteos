@@ -52,7 +52,7 @@ async function waitFor(channel, match, waitMs = 55000) {
 const type = (channel, line) => emulator.serial_send_bytes(channel, encoder.encode(line + '\r'));
 
 try {
-  await waitFor(0, /liteos:~# $/);
+  await waitFor(0, /liteos:~# /);
   type(0, "uname -m; ip -o address show; test -c /dev/fb0 && echo DISPLAY_OK; echo SHELL_OK");
   const shell = await waitFor(0, /\r\nSHELL_OK\r\n/);
   assert.match(shell, /\ri686\r\n|\ni686\r\n/);
