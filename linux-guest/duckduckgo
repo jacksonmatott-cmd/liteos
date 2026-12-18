@@ -1,0 +1,29 @@
+#!/bin/sh
+
+export HOME=/root
+export DISPLAY=:0
+echo 'Browser ready.'
+while IFS= read -r line; do
+    [ "$line" = start ] || continue
+    for device in /sys/class/input/event*; do
+        case "$(cat "$device/device/name")" in
+            'AT Translated Set 2 keyboard') ln -sf "/dev/input/${device##*/}" /dev/liteos-keyboard ;;
+            VirtualPS/2*VMMouse) [ "$(cat "$device/device/capabilities/abs")" = 0 ] ||
+                ln -sf "/dev/input/${device##*/}" /dev/liteos-pointer ;;
+        esac
+    done
+    mkfontdir /usr/share/fonts/misc
+    openvt -f -s -c 1 -- /usr/libexec/Xorg :0 vt1 -noreset -nolisten tcp \
+        -config /etc/liteos-browser.conf -logfile /tmp/liteos-xorg.log
+    for i in 1 2 3 4 5 6 7 8; do
+        [ -S /tmp/.X11-unix/X0 ] && break
+        sleep 1
+    done
+    if [ -S /tmp/.X11-unix/X0 ]; then
+        echo 'Opening DuckDuckGo Lite.'
+        /usr/bin/links -g -driver x -anonymous -ssl.certificates 2 'https://lite.duckduckgo.com/lite/'
+    else
+        echo 'Browser display failed to start.'
+    fi
+    echo 'Browser ready.'
+done

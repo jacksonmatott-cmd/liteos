@@ -1,0 +1,23 @@
+#!/bin/sh
+
+export PATH=/sbin:/usr/sbin:/bin:/usr/bin:/usr/local/bin
+mount -t proc proc /proc
+mount -t sysfs sysfs /sys
+mount -t devtmpfs devtmpfs /dev
+mkdir -p /dev/pts /run /tmp /root
+mount -t devpts devpts /dev/pts
+mount -t tmpfs tmpfs /run
+chmod 1777 /tmp
+hostname liteos
+
+# Load only the drivers packaged in the browser guest.
+for module in virtio_net bochs psmouse evdev; do
+    modprobe "$module" || echo "Could not load $module" >&2
+done
+ip link set lo up
+if ip link set eth0 up; then
+    ip address add 192.168.86.100/24 dev eth0
+    ip route add default via 192.168.86.1
+fi
+
+exec /sbin/init
