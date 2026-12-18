@@ -2,6 +2,7 @@
 
 export HOME=/root
 export DISPLAY=:0
+mkdir -p -m 700 "$HOME/.links"
 stty -echo
 echo 'Browser ready.'
 while IFS= read -r line; do

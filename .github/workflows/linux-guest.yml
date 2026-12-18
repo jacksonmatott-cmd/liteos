@@ -17,7 +17,7 @@ jobs:
     timeout-minutes: 12
     env:
       GH_TOKEN: ${{ github.token }}
-      RELEASE_TAG: web-linux-alpine-3.25.1
+      RELEASE_TAG: web-linux-alpine-3.25.1-r1
       V86_REVISION: 3d290f2fcdde31e41a70374fc87fc6ba19bc6849
     steps:
       - uses: actions/checkout@v4
