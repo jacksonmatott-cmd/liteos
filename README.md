@@ -6,6 +6,7 @@ LiteOS is a Windows-inspired browser desktop for computers, tablets, and phones.
 
 ## Included
 
+- **Linux** starts Alpine in a LiteOS window using WebAssembly. Run shell commands in **Terminal**, or open **DuckDuckGo** for the graphical Links browser and DuckDuckGo Lite. Guests can use the built-in Linux app. Family controls for Terminal and external apps both apply.
 - **LiteVM** opens a local or remotely hosted QEMU guest inside LiteOS. Boot an owned installer ISO or a saved virtual disk, use the guest's actual BIOS or UEFI, and use Chrome, Steam, and program downloads inside the guest OS. Signed-in profiles can copy a selected guest download to their LiteOS Downloads after confirmation. [Set up the QEMU companion](qemu-companion/README.md).
 - Named virtual desktops with window moves in **Task View** (F9), a **Run** dialog for LiteOS paths and apps (Alt+Shift+R), right-click taskbar Jump Lists, half/quarter snap layouts, customizable Start pins, and notification center with Do not disturb.
 - Task Manager shows actual LiteOS windows and stored file sizes. Close actions keep document save prompts. Backgrounds, light/dark themes, reduced motion, transparency, and touch layouts remain customizable.
@@ -19,6 +20,12 @@ LiteOS is a Windows-inspired browser desktop for computers, tablets, and phones.
 - Password-protected local parent and child profiles with separate file spaces. Passwords use salted PBKDF2-SHA256 hashes (210,000 iterations). There are no built-in passwords. Local profiles do not authenticate to GitHub or Google.
 - Parent-approved group policy changes and a local audit log for security-tool exports. Children have AI, Share, external websites, and installed game runtimes disabled by default. These are LiteOS interface controls; someone who administers the browser or device can inspect or change local storage. They do not manage Windows Group Policy, antivirus, a firewall, or the rest of the device.
 - **Settings → System → Danger** contains one button, **Clear Browser Data**. A same-family parent must enter their password. A one-use approval expires after 60 seconds. This removes **all LiteOS profiles, files, game libraries, and game saves on that browser**, plus its LiteOS preferences and cookies. It cannot clear other sites or the browser's entire history.
+
+## Linux and DuckDuckGo
+
+Open **Linux** from the desktop, Start → All apps, or Lite Apps. Select **DuckDuckGo** while Alpine starts. The Links browser renders [DuckDuckGo Lite](https://lite.duckduckgo.com/lite/) in the Linux guest. If DuckDuckGo displays verification, complete it in that browser. On a phone, tap a field in the guest, then use **Type** and the on-screen keys. Minimize and restore to keep the same guest open. Closing Linux or shutting it down discards its temporary session files.
+
+The CPU and memory run in the visitor's browser. The first launch loads roughly 33 MB of boot and emulator files. The Worker forwards TLS traffic to a fixed list of DuckDuckGo endpoints for search. Guest web access is limited to DuckDuckGo. The guest's filesystem is separate from LiteFS. [Linux runtime notices and source](public/open-source/linux-notice.txt).
 
 ## LiteCraft
 
@@ -70,7 +77,7 @@ Choose **Workers & Pages → Create application → Import a repository**, selec
 | Deploy command | `npm run deploy` |
 | Node.js | 22 or newer |
 
-The build downloads the public, open-source Heroes III engine and verifies their pinned sizes and SHA-256 hashes. The Worker stays small; engine binaries and corresponding source archives are deployed as Cloudflare static assets (each file below 25 MB). No commercial game files are part of the repository or build. Keep the build command configured so these assets exist before deployment. The deploy command publishes the Worker directly. It does not provision storage, apply database migrations, or access R2. No database IDs or bucket names are required. This removes the prior `liteos-files` missing-bucket (10085) dependency. If you manually added DB/BUCKET bindings in the Cloudflare dashboard, remove those bindings from this Worker; you can retain the underlying resources. Worker hosting quotas still belong to your Cloudflare account. See [Workers Free limits](https://developers.cloudflare.com/workers/platform/limits/).
+The build verifies the pinned sizes and SHA-256 hashes of the open-source Heroes III engine and Linux boot files. The runtime binaries and Heroes III source archives are deployed as Cloudflare static assets (each file below 25 MB). No commercial game files are part of the repository or build. Keep the build command configured so these assets exist before deployment. The deploy command publishes the Worker directly. It does not provision storage, apply database migrations, or access R2. No database IDs or bucket names are required. This removes the prior `liteos-files` missing-bucket (10085) dependency. If you manually added DB/BUCKET bindings in the Cloudflare dashboard, remove those bindings from this Worker; you can retain the underlying resources. Worker hosting quotas still belong to your Cloudflare account. See [Workers Free limits](https://developers.cloudflare.com/workers/platform/limits/).
 
 ## Optional connected AI
 
@@ -102,7 +109,7 @@ npm run build
 npm run validate
 ```
 
-GitHub Actions runs these checks on pushes. `runtime-manifest.json` and `source-archives.json` pin the runtime downloads. `.runtime-cache` and generated `dist` assets are ignored by Git. Engine credits, licenses, and corresponding-source links are available under `public/open-source` and on each game launcher.
+GitHub Actions runs these checks on pushes. `linux-runtime.json`, `runtime-manifest.json`, and `source-archives.json` pin the runtime downloads. `.runtime-cache` and generated `dist` assets are ignored by Git. Engine credits, licenses, and corresponding-source links are available under `public/open-source` and on each game launcher.
 
 The build packages the frontend and server together; the frontend itself can also run from static hosting with local profiles and built-in help. The optional AI route requires the Worker. The app is a browser desktop prototype, not a bootable kernel or a native Windows virtual machine.
 

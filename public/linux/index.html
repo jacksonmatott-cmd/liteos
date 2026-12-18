@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Linux in LiteOS</title>
+  <link rel="stylesheet" href="/runtimes/linux/xterm.css">
+  <link rel="stylesheet" href="/linux/linux.css">
+  <script type="module" src="/linux/linux.js"></script>
+</head>
+<body>
+  <main class="linux-app">
+    <header class="toolbar">
+      <div class="machine">
+        <span class="machine-icon" aria-hidden="true">›_</span>
+        <div><strong>Alpine Linux</strong><span id="status" role="status">Starting Linux…</span></div>
+      </div>
+      <button id="power" type="button" class="quiet">Shut down</button>
+    </header>
+    <nav class="tabs" role="tablist" aria-label="Linux workspace">
+      <button id="shell-tab" type="button" role="tab" aria-selected="true" aria-controls="shell-panel">Terminal</button>
+      <button id="search-tab" type="button" role="tab" aria-selected="false" aria-controls="search-panel">DuckDuckGo</button>
+    </nav>
+    <div class="workspace">
+      <section id="shell-panel" class="screen" role="tabpanel" aria-labelledby="shell-tab">
+        <div id="shell" class="terminal"></div>
+      </section>
+      <section id="search-panel" class="screen" role="tabpanel" aria-labelledby="search-tab" hidden>
+        <div id="browser-placeholder" class="browser-placeholder">
+          <p id="browser-message" role="status">Waiting for Linux…</p>
+          <button id="open-browser" type="button" hidden>Open DuckDuckGo Lite</button>
+        </div>
+        <div id="browser-display" tabindex="0" aria-label="Guest web browser" hidden>
+          <div class="vga-text"></div><canvas></canvas>
+        </div>
+      </section>
+      <section class="boot-overlay" id="boot-overlay" aria-live="polite">
+        <div class="loader" aria-hidden="true"></div>
+        <p id="boot-message">Starting Alpine Linux</p>
+      </section>
+    </div>
+    <form id="browser-typing" class="browser-typing" hidden>
+      <input id="browser-text" maxlength="180" placeholder="Type into selected browser field" autocomplete="off" aria-label="Type into selected browser field">
+      <button id="type-button" type="submit">Type</button>
+    </form>
+    <footer class="controls">
+      <p id="hint">Session files live in memory.</p>
+      <div class="keys" aria-label="Terminal keys">
+        <button type="button" data-key="tab">Tab</button>
+        <button type="button" data-key="back" aria-label="Left arrow">←</button>
+        <button type="button" data-key="up" aria-label="Up arrow">↑</button>
+        <button type="button" data-key="down" aria-label="Down arrow">↓</button>
+        <button type="button" data-key="space">Space</button>
+        <button type="button" data-key="enter">Enter</button>
+      </div>
+    </footer>
+    <noscript>Enable JavaScript to start Linux.</noscript>
+  </main>
+</body>
+</html>

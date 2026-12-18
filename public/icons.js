@@ -22,6 +22,7 @@ paint:'<path d="M12 3C6 3 2 7 2 12s4 9 9 9c3 0 3-2 2-4s1-3 4-2c4 1 5-3 5-5S18 3 
 photos:'<rect x="2" y="3" width="20" height="18" rx="2"/><circle cx="8" cy="9" r="2"/><path d="m3 19 6-6 4 4 4-7 5 8"/>',
 calc:'<rect x="5" y="2" width="14" height="20" rx="2"/><path d="M8 6h8M8 11h2M14 11h2M8 15h2M14 15h2M8 19h2M14 19h2"/>',
 remote:'<rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 22h8M12 17v5M7 8h10M14 5l3 3-3 3"/>',
+linux:'<path d="M3 19 12 4l9 15H3m5 0 4-7 4 7"/>',
 litevm:'<rect x="3" y="5" width="18" height="13" rx="2"/><path d="M8 21h8M12 18v3M8 9l3 3-3 3m5 0h3"/>',
 bin:'<path d="M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7M14 10v7"/>',
 search:'<circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/>',
@@ -45,6 +46,7 @@ export function tile(name){return `<span class="app-tile ${name}">${icon(name)}<
 export function mark(){return '<span class="lite-mark" aria-hidden="true"><i></i><i></i><i></i></span>';}
 
 const colorGlyphs={
+linux:'<rect x="4" y="4" width="40" height="40" rx="10" fill="#254775"/><path d="M10 34 24 10l14 24H10Z" fill="#b9e8fc"/><path d="m18 34 6-11 7 11" fill="#5489b4"/>',
 litevm:'<rect x="4" y="7" width="40" height="29" rx="5" fill="#25416b"/><rect x="7" y="10" width="34" height="22" rx="3" fill="#a6d8fb"/><path d="m13 15 6 6-6 6m10 0h9" fill="none" stroke="#245db0" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M21 36h6v5h8v3H13v-3h8z" fill="#516a90"/>',
 folder:'<path fill="#d98900" d="M3 11a4 4 0 0 1 4-4h12l5 5h17a4 4 0 0 1 4 4v22H3z"/><path fill="#ffe199" d="M6 15h36v22H6z"/><path fill="#f7be35" d="M3 20a3 3 0 0 1 3-3h14l4-3h18a3 3 0 0 1 3 3v22a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3z"/><path fill="#ffda67" d="M3 21h42v5H3z"/>',
 files:'<path fill="#e0a000" d="M4 12h15l5 5h20v23H4z"/><path fill="#75b7e9" d="M7 15h32v22H7z"/><path fill="#fff2c8" d="M7 19h30v18H7z"/><path fill="#ffce51" d="M3 23h17l4-4h21l-3 23H5z"/><path fill="#f4ab23" d="M5 36h37l-1 6H5z"/>',

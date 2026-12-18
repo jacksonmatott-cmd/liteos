@@ -74,7 +74,7 @@ for(const path of ['/oblivion/','/oblivion/index.html','/oblivion/runtime/boxedw
  assert.equal(response.status,404,`${path} must no longer be served`);
 }
 assert.ok(!source.includes('BoxedWine'));
-assert.deepEqual((await readdir(resolve(projectRoot,'dist/client/runtimes'))).sort(),['heroes3','sources']);
+assert.deepEqual((await readdir(resolve(projectRoot,'dist/client/runtimes'))).sort(),['heroes3','linux','sources']);
 assert.deepEqual((await readdir(resolve(projectRoot,'dist/client/runtimes/sources'))).sort(),Object.keys(JSON.parse(await readFile(resolve(projectRoot,'source-archives.json'),'utf8'))).sort());
 for(const path of ['/desktop-ui.js','/desktop-state.js','/desktop.css','/web-tools.css','/web-browser.js','/programs.js','/qemu-workspace.js']){
  const response=await workerModule.default.fetch(new Request('https://liteos.test'+path),{},{});
@@ -100,6 +100,26 @@ for(const [directory,label] of [['companion','LiteOS-Browser-Companion'],['qemu-
 }
 console.log('Browser and QEMU Companion downloads contain the exact launcher, viewer, and pinned package files.');
 console.log('Modern desktop assets are included; removed game routes and binaries are absent.');
+
+const linux = await workerModule.default.fetch(new Request('https://liteos.test/linux/'), {}, {});
+assert.equal(linux.status, 200);
+const linuxCSP = linux.headers.get('content-security-policy');
+assert.match(linuxCSP, /script-src 'self' 'wasm-unsafe-eval'/);
+assert.match(linuxCSP, /connect-src 'self' wss:\/\/liteos\.test\/api\/linux\/network;/);
+assert.ok(!desktopCSP.includes('wasm-unsafe-eval'));
+assert.match(await linux.text(), /DuckDuckGo/);
+assert.equal((await workerModule.default.fetch(new Request('https://liteos.test/api/linux/network'), {}, {})).status, 426);
+const linuxAssetRoot = resolve(projectRoot,'dist/client/runtimes/linux');
+const linuxManifest = JSON.parse(await readFile(resolve(projectRoot,'linux-runtime.json'),'utf8'));
+for (const [name, spec] of Object.entries(linuxManifest)) {
+ const bytes = await readFile(resolve(linuxAssetRoot,name));
+ assert.equal(bytes.length, spec.size);
+ assert.equal(createHash('sha256').update(bytes).digest('hex'), spec.sha256);
+}
+const wasm = await workerModule.default.fetch(new Request('https://liteos.test/runtimes/linux/v86.wasm'), runtimeEnv, {});
+assert.equal(wasm.status, 200);
+assert.equal(wasm.headers.get('content-type'), 'application/wasm');
+console.log('Linux guest assets and same-origin search relay are packaged.');
 
 for(const path of ['/litecraft/index.html','/litecraft/game.js','/litecraft/world.js','/litecraft/terrain.js','/litecraft/textures.js','/litecraft/software.js','/litecraft/vendor/three.module.js','/litecraft/vendor/three.core.js','/litecraft/textures/grass_top.png']){const r=await workerModule.default.fetch(new Request('https://liteos.test'+path),{},{});assert.equal(r.status,200);}
 console.log('LiteCraft app, renderer, and texture assets are packaged.');

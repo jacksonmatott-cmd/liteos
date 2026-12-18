@@ -15,7 +15,7 @@ export function normalizeDesktops(raw) {
 export function desktopWindows(state,id=state.desktopId||FIRST_DESKTOP) {
  return state.wins.filter(win=>(win.desktop||FIRST_DESKTOP)===id);
 }
-const PINNABLE=new Set([...DEFAULT_START_PINS,'home','heroes3','store','terminal','security','remote','tasks','bin','google','litecraft','litevm']);
+const PINNABLE=new Set([...DEFAULT_START_PINS,'home','heroes3','store','terminal','security','remote','tasks','bin','google','litecraft','litevm','linux']);
 export function normalizePinnedApps(value){
  if(!Array.isArray(value))return [...DEFAULT_START_PINS];
  return [...new Set(value.filter(app=>typeof app==='string'&&PINNABLE.has(app)))].slice(0,24);

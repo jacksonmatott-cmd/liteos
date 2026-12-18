@@ -1,0 +1,59 @@
+name: Build and verify the browser Linux guest
+on:
+  push:
+    branches: [browser-linux]
+    paths:
+      - '.github/workflows/linux-guest.yml'
+      - 'linux-guest/**'
+      - 'scripts/*linux*'
+      - 'worker/linux-network.js'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: liteos-browser-linux-guest
+jobs:
+  guest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      GH_TOKEN: ${{ github.token }}
+      RELEASE_TAG: web-linux-alpine-3.25.1-r1
+      V86_REVISION: 3d290f2fcdde31e41a70374fc87fc6ba19bc6849
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - name: Assemble the signed Alpine packages
+        run: |
+          mkdir -p "$RUNNER_TEMP/linux-guest"
+          sudo bash scripts/build-linux-guest.sh "$RUNNER_TEMP/linux-guest"
+          for name in seabios vgabios; do
+            curl -fsSL --retry 3 "https://raw.githubusercontent.com/copy/v86/$V86_REVISION/bios/$name.bin" \
+              -o "$RUNNER_TEMP/linux-guest/$name.bin"
+          done
+          cd "$RUNNER_TEMP/linux-guest"
+          sha256sum -c <<'HASHES'
+          73e3f359102e3a9982c35fce98eb7cd08f18303ac7f1ba6ebfbe6cdc1c244d98  seabios.bin
+          a4bc0d80cc3ca028c73dafa8fee396b8d054ce87ebd8abfbd31b06b437607880  vgabios.bin
+          HASHES
+          test "$(stat -c%s initramfs.gz)" -lt "$((25 * 1024 * 1024))"
+      - name: Boot Linux and check the graphical browser
+        run: node scripts/smoke-linux.mjs "$RUNNER_TEMP/linux-guest"
+      - name: Test the live DuckDuckGo search service
+        continue-on-error: true
+        run: node scripts/smoke-linux.mjs "$RUNNER_TEMP/linux-guest" --search
+      - name: Publish the verified boot files
+        run: |
+          if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
+            echo "The pinned runtime release already exists."
+            exit 0
+          fi
+          printf 'Browser Linux guest for LiteOS. Built from signed Alpine packages using the %s build recipe.\n\nSource and component notices are in the repository.\n\n' "$GITHUB_SHA" >"$RUNNER_TEMP/linux-release.md"
+          cd "$RUNNER_TEMP/linux-guest"
+          sha256sum vmlinuz initramfs.gz >>"$RUNNER_TEMP/linux-release.md"
+          gh release create "$RELEASE_TAG" vmlinuz initramfs.gz \
+            --repo "$GITHUB_REPOSITORY" --target main --title "LiteOS browser Linux runtime" \
+            --notes-file "$RUNNER_TEMP/linux-release.md" --latest=false
